@@ -1,0 +1,9 @@
+{
+  "proxy": "",
+  "listen_addr": "127.0.0.1:8099",
+  "rclone_path": "",
+  "mount_path": "",
+  "upload_concurrency": 3,
+  "download_concurrency": 3,
+  "show_thumbnails": true
+}

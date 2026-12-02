@@ -1,0 +1,20 @@
+# Build output
+/gdrive-panel
+/dist/
+*.test
+*.out
+
+# Local runtime configuration (may contain machine-specific proxy/paths)
+/go-drive.json
+
+# User data: encrypted accounts, resumable states, rclone binary, runtime cache
+/go-drive-user/
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
+
+# Editor/IDE
+.vscode/
+.idea/

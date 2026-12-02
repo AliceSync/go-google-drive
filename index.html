@@ -1,0 +1,3382 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google 云盘面板</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6fa;
+    --bg-glow: #e8f0ff;
+    --panel: #ffffff;
+    --panel-soft: #fbfcfe;
+    --ink: #172033;
+    --muted: #64708a;
+    --line: #e2e7f0;
+    --line-strong: #cfd7e5;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --green: #0f9f6e;
+    --amber: #b7791f;
+    --red: #d92d20;
+    --shadow: 0 12px 34px rgba(23, 32, 51, .08);
+    --table-head: #f4f7fc;
+    --hover: #f3f7ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #0f141d;
+      --bg-glow: #16233a;
+      --panel: #161d29;
+      --panel-soft: #1b2432;
+      --ink: #e8edf7;
+      --muted: #96a2b8;
+      --line: #273142;
+      --line-strong: #354258;
+      --blue: #6ea0ff;
+      --blue-dark: #4f86f0;
+      --green: #48d39f;
+      --amber: #e4b45f;
+      --red: #ff7b72;
+      --shadow: 0 14px 36px rgba(0, 0, 0, .32);
+      --table-head: #1b2432;
+      --hover: #1e2a3c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 12% 0%, var(--bg-glow) 0, transparent 34%), var(--bg);
+    color: var(--ink);
+    font: 14.5px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+  .shell { max-width: 1240px; margin: 0 auto; padding: 22px 18px 46px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .lang-switch select { width: auto; padding: 6px 8px; font-size: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 46px; height: 46px; border-radius: 14px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #4285f4, #34a853 55%, #fbbc05 100%);
+    color: #fff; font-weight: 800; font-size: 24px;
+    box-shadow: 0 8px 18px rgba(66, 133, 244, .28);
+  }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -.2px; }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .status-strip {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 9px 13px; box-shadow: var(--shadow); min-width: 0;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: #a7b0c2; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 0 4px rgba(15, 159, 110, .14); }
+  .dot.err { background: var(--red); box-shadow: 0 0 0 4px rgba(217, 45, 32, .13); }
+  .dot.busy { background: var(--blue); box-shadow: 0 0 0 4px rgba(37, 99, 235, .14); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+  .status-text { display: flex; flex-direction: column; min-width: 0; }
+  .status-text strong { font-size: 13.5px; }
+  .status-text span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    border: 1px solid var(--line); background: var(--panel-soft); color: var(--muted);
+    padding: 3px 8px; border-radius: 999px; font-size: 11.5px; white-space: nowrap;
+  }
+  .badge.ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 36%, var(--line)); }
+  .badge.warn { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 38%, var(--line)); }
+  .badge.err { color: var(--red); border-color: color-mix(in srgb, var(--red) 36%, var(--line)); }
+  .badge.busy { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 36%, var(--line)); }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 15px;
+    padding: 17px 18px; margin-bottom: 14px; box-shadow: var(--shadow);
+  }
+  .panel h2 { margin: 0; font-size: 16px; }
+  .panel h3 { margin: 0 0 8px; font-size: 14px; }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .panel-head p { margin: 3px 0 0; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .small { font-size: 12px; }
+  .hidden { display: none !important; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    appearance: none; border: 1px solid transparent; border-radius: 9px;
+    padding: 8px 12px; font: inherit; font-weight: 650; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: background .15s, border-color .15s, transform .05s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--blue-dark); }
+  .btn.secondary { background: var(--panel-soft); color: var(--ink); border-color: var(--line); }
+  .btn.secondary:hover:not(:disabled) { background: var(--hover); }
+  .btn.danger { background: color-mix(in srgb, var(--red) 10%, var(--panel)); color: var(--red); border-color: color-mix(in srgb, var(--red) 28%, var(--line)); }
+  .btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--red) 17%, var(--panel)); }
+  .btn.small { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+  .btn.wide { width: 100%; margin: 8px 0; padding: 11px 14px; }
+  .btn.disabled { opacity: .5; pointer-events: none; }
+  .tabs {
+    display: flex; gap: 4px; overflow-x: auto; padding: 5px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 13px;
+    box-shadow: var(--shadow); margin-bottom: 14px; position: sticky; top: 8px; z-index: 5;
+    scrollbar-width: thin;
+  }
+  .tab {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-weight: 650; padding: 8px 13px; border-radius: 9px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab:hover { background: var(--hover); color: var(--ink); }
+  .tab.active { background: var(--blue); color: #fff; }
+  .tab:disabled { opacity: .4; cursor: not-allowed; }
+  .subtab:disabled { opacity: .4; cursor: not-allowed; }
+  .table-wrap {
+    border: 1px solid var(--line); border-radius: 11px; overflow: auto;
+    max-height: 54vh; background: var(--panel-soft);
+  }
+  .table-wrap + .table-wrap { margin-top: 10px; }
+  table.grid { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 760px; }
+  table.grid th, table.grid td {
+    text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line);
+    vertical-align: middle; font-size: 12.8px;
+  }
+  table.grid thead th {
+    position: sticky; top: 0; z-index: 2; background: var(--table-head);
+    color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .02em;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  table.grid tbody tr:hover { background: var(--hover); }
+  table.grid tbody tr:last-child td { border-bottom: 0; }
+  table.grid td.actions-col, table.grid th.actions-col { width: 1%; white-space: nowrap; }
+  .cell-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  .segmented { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel-soft); }
+  .segmented .btn { border: 0; border-radius: 0; background: transparent; padding: 4px 9px; height: 28px; }
+  .segmented .btn + .btn { border-left: 1px solid var(--line); }
+  .segmented .btn:hover:not(:disabled) { background: var(--hover); }
+  .row-actions { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel-soft); white-space: nowrap; }
+  .row-actions .btn { border: 0; border-radius: 0; background: transparent; padding: 4px 8px; font-size: 11.5px; height: 26px; }
+  .row-actions .btn + .btn { border-left: 1px solid var(--line); }
+  .row-actions .btn:hover:not(:disabled) { background: var(--hover); }
+  .row-actions .btn.primary { color: var(--blue); }
+  .row-actions .btn.danger { color: var(--red); }
+  .row-actions .btn:disabled { opacity: .45; }
+  .drive-table th, .drive-table td { padding: 6px 8px; }
+  .drive-table tbody tr { height: 38px; }
+  .drive-name { display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+  .drive-name-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .drive-name-cell .drive-name { max-width: 280px; }
+  .drive-thumb { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--line); flex: 0 0 auto; background: var(--panel-soft); }
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--line-strong); border-top-color: var(--blue); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .thumb-preview {
+    position: fixed; z-index: 9999; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    padding: 6px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; box-shadow: var(--shadow); min-width: 120px; min-height: 80px;
+  }
+  .thumb-preview img { display: block; max-width: 90vw; max-height: 80vh; border-radius: 8px; }
+  .file-kind { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .file-kind::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--muted); }
+  .file-kind.folder::before { background: #eab308; border-radius: 3px; }
+  .file-kind.doc::before { background: #4285f4; }
+  .file-kind.file::before { background: #0f9f6e; }
+  .file-kind.shortcut::before { background: #8b5cf6; }
+  .md5-chip { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--line) 30%, transparent); color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; padding: 2px 6px; cursor: pointer; }
+  .md5-chip:hover { color: var(--ink); border-color: var(--line-strong); }
+  .accounts-table th, .accounts-table td { padding: 6px 8px; }
+  .accounts-table tbody tr { height: 42px; }
+  .uploads-table th, .uploads-table td { padding: 6px 8px; }
+  .uploads-table tbody tr { height: 40px; }
+  .mounts-table th, .mounts-table td { padding: 6px 8px; }
+  .mounts-table tbody tr { height: 42px; }
+  .mount-activity-table th, .mount-activity-table td { padding: 5px 8px; }
+  .mount-activity-table tbody tr { height: 34px; }
+  .title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .title-row .account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+  .badge-row { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; white-space: nowrap; }
+  .mount-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .mount-cell .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+  .accounts-table .upload-cell .progress-meta { flex-wrap: nowrap; overflow: hidden; }
+  .subtabs { display: flex; gap: 6px; margin: 0 0 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .subtab { border: 0; background: transparent; padding: 8px 12px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; font: inherit; }
+  .subtab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+  .modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 16, 28, .58); }
+  .modal { width: min(680px, 100%); max-height: 90vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .modal-head h2 { margin: 0; font-size: 18px; }
+  .modal-close { border: 0; background: transparent; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; padding: 0 4px; }
+  .modal-body { padding: 16px 18px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
+  .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .modal-section .form-grid { margin-top: 0; }
+  .breadcrumb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); }
+  .breadcrumb button { border: 0; background: transparent; color: var(--blue); cursor: pointer; padding: 0; font: inherit; }
+  .breadcrumb span.sep { color: var(--muted); }
+  .breadcrumb span.current { color: var(--ink); font-weight: 600; }
+  .empty { text-align: center; color: var(--muted); padding: 18px 10px !important; }
+  .account-name { font-weight: 650; overflow-wrap: anywhere; }
+  .cell-stack { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .path {
+    display: inline-block; max-width: 100%; overflow-wrap: anywhere;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; color: var(--muted);
+    background: color-mix(in srgb, var(--line) 35%, transparent);
+    border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: color-mix(in srgb, var(--line) 35%, transparent);
+    border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px;
+    font-size: 11.5px; overflow-wrap: anywhere;
+  }
+  .progress { height: 7px; background: color-mix(in srgb, var(--line) 65%, transparent); border-radius: 999px; overflow: hidden; min-width: 70px; }
+  .progress > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4285f4, #34a853); transition: width .25s; }
+  .progress-meta { display: flex; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 14px; }
+  .form-row { display: flex; flex-direction: column; gap: 5px; margin: 0; min-width: 0; }
+  .form-row label, .check { font-size: 12.5px; font-weight: 650; color: var(--ink); }
+  .input-row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .input-row input { flex: 1 1 180px; min-width: 0; }
+  input[type="text"], input[type="password"], input[type="number"], select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    font: inherit; color: var(--ink); background: var(--panel-soft); outline: none;
+  }
+  input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus {
+    border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 15%, transparent);
+  }
+  .check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+  details.panel { padding: 13px 16px; }
+  summary { cursor: pointer; color: var(--ink); font-size: 13.5px; font-weight: 650; }
+  details[open] summary { margin-bottom: 10px; }
+  .hint { margin: 9px 0 0; padding: 9px 11px; border-radius: 9px; font-size: 12px; color: var(--muted); background: color-mix(in srgb, var(--line) 35%, transparent); }
+  .hint.warn { color: var(--amber); background: color-mix(in srgb, var(--amber) 10%, var(--panel)); border: 1px solid color-mix(in srgb, var(--amber) 25%, var(--line)); }
+  .accent { border-color: color-mix(in srgb, var(--blue) 35%, var(--line)); }
+  .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 14px; }
+  .kv { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .kv span { color: var(--muted); font-size: 11.5px; }
+  .kv strong { font-size: 12.5px; overflow-wrap: anywhere; }
+  .security ul { margin: 0; padding-left: 19px; color: var(--muted); font-size: 12.5px; }
+  .security li { margin: 4px 0; }
+  pre {
+    margin: 0; padding: 12px; background: #111827; color: #d7e0f0;
+    border-radius: 10px; font-size: 11.5px; line-height: 1.5; overflow: auto;
+    max-height: 55vh; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  footer { display: flex; justify-content: center; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin-top: 18px; flex-wrap: wrap; }
+  .notice {
+    display: flex; align-items: flex-start; gap: 9px;
+    margin: 12px 0 0; padding: 10px 12px; border-radius: 10px;
+    font-size: 13px; line-height: 1.55; color: var(--ink);
+    border: 1px solid var(--line-strong); background: var(--panel-soft);
+  }
+  .notice:empty { display: none; }
+  .notice::before {
+    content: "i"; flex: 0 0 auto; width: 19px; height: 19px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    color: #fff; background: var(--blue); margin-top: 1px;
+  }
+  .notice.ok {
+    border-color: color-mix(in srgb, var(--green) 40%, var(--line));
+    background: color-mix(in srgb, var(--green) 9%, var(--panel));
+  }
+  .notice.ok::before { content: "✓"; background: var(--green); }
+  .notice.warn {
+    border-color: color-mix(in srgb, var(--amber) 42%, var(--line));
+    background: color-mix(in srgb, var(--amber) 10%, var(--panel));
+  }
+  .notice.warn::before { content: "!"; background: var(--amber); }
+  .notice.err {
+    border-color: color-mix(in srgb, var(--red) 42%, var(--line));
+    background: color-mix(in srgb, var(--red) 9%, var(--panel));
+  }
+  .notice.err::before { content: "×"; background: var(--red); }
+  .toast-stack {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    z-index: 999; display: flex; flex-direction: column; gap: 8px;
+    width: min(92vw, 560px); pointer-events: none;
+  }
+  .toast {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 11px 14px; border-radius: 12px; background: var(--panel);
+    color: var(--ink); border: 1px solid var(--line-strong);
+    box-shadow: 0 14px 36px rgba(0,0,0,.24); font-size: 13px; line-height: 1.5;
+    text-align: left; animation: toast-in .18s ease-out;
+  }
+  .toast::before {
+    flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    color: #fff; background: var(--blue); margin-top: 1px;
+  }
+  .toast.ok {
+    border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+    background: color-mix(in srgb, var(--green) 10%, var(--panel));
+  }
+  .toast.ok::before { content: "✓"; background: var(--green); }
+  .toast.err {
+    border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+    background: color-mix(in srgb, var(--red) 10%, var(--panel));
+  }
+  .toast.err::before { content: "!"; background: var(--red); }
+  .toast.info::before { content: "i"; background: var(--blue); }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (max-width: 720px) {
+    .shell { padding: 14px 10px 32px; }
+    .topbar { align-items: flex-start; }
+    h1 { font-size: 17px; }
+    .status-strip { width: 100%; }
+    .panel { padding: 14px; border-radius: 13px; }
+    .tabs { top: 0; border-radius: 11px; }
+    .table-wrap { max-height: 60vh; }
+    .btn.small { padding: 5px 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">G</div>
+      <div>
+        <h1>Google 云盘面板</h1>
+        <p class="sub">多账号并发挂载 · 独立目录 · 加密账号库 · 上传完整性校验</p>
+      </div>
+    </div>
+    <div class="lang-switch">
+      <select id="lang-select" aria-label="Language">
+        <option value="zh">中文</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+    <div class="status-strip">
+      <span id="dot" class="dot"></span>
+      <div class="status-text">
+        <strong id="state-title">准备中…</strong>
+        <span id="state-msg">正在读取本机状态。</span>
+      </div>
+      <div class="badges">
+        <span id="vault-badge" class="badge">账号库</span>
+        <span id="proxy-badge" class="badge">SOCKS5 检测中</span>
+      </div>
+    </div>
+  </header>
+
+  <section id="locked-panel" class="panel hidden">
+    <h2>解锁加密账号库</h2>
+    <p class="muted">账号配置保存在本地加密文件中。输入密码后才能读取已保存的 Google 账号。密码不会保存，关闭面板后需要重新输入。</p>
+    <div class="form-grid">
+      <div class="form-row">
+        <label for="vault-password">加密密码</label>
+        <input id="vault-password" type="password" autocomplete="current-password" placeholder="输入账号库密码">
+      </div>
+    </div>
+    <div class="toolbar" style="margin-top:10px;">
+      <button id="btn-unlock" class="btn primary">解锁</button>
+      <button id="btn-reset-vault" class="btn danger">删除账号库并重新开始</button>
+    </div>
+    <p class="hint">忘记密码时只能删除账号库并重新授权所有账号。密码无法恢复。</p>
+  </section>
+
+  <section id="auth-panel" class="panel accent hidden">
+    <h2>等待 Google 授权</h2>
+    <p class="muted">点击下面的按钮，在 Google 页面登录并允许 rclone 访问云盘。授权完成后本页会自动继续。其他已挂载账号不受影响。</p>
+    <a id="auth-link" class="btn primary wide disabled" href="#" target="_blank" rel="noopener noreferrer">打开 Google 授权页面</a>
+    <div class="toolbar">
+      <button id="btn-copy-auth" class="btn secondary">复制授权链接</button>
+      <button id="btn-cancel-auth" class="btn secondary">取消授权</button>
+    </div>
+    <p class="hint warn"><strong>如果 Google 页面打不开：</strong>浏览器也必须走 SOCKS5 代理。Firefox：设置 → 网络设置 → 手动配置代理 → SOCKS 主机 <code>127.0.0.1</code>，端口 <code>8090</code>，选择 SOCKS v5，勾选“使用 SOCKS v5 时代理 DNS”；把 <code>127.0.0.1</code>、<code>localhost</code> 加入“不使用代理”的例外。</p>
+  </section>
+
+  <section id="save-panel" class="panel accent hidden">
+    <h2>授权成功</h2>
+    <p class="muted">账号 <strong id="save-label">—</strong> 已通过 Google 授权。是否保存到本地加密账号库？保存后下次启动只需输入账号库密码，不用重新走 Google 授权。</p>
+    <div id="save-password-area" class="form-grid">
+      <div class="form-row">
+        <label for="save-password">设置加密密码（至少 8 位）</label>
+        <input id="save-password" type="password" autocomplete="new-password" placeholder="输入密码">
+      </div>
+      <div class="form-row">
+        <label for="save-confirm">确认密码</label>
+        <input id="save-confirm" type="password" autocomplete="new-password" placeholder="再次输入密码">
+      </div>
+    </div>
+    <div class="toolbar" style="margin-top:10px;">
+      <button id="btn-save-account" class="btn primary">保存到加密账号库</button>
+      <button id="btn-skip-save" class="btn secondary">仅本次使用</button>
+      <button id="btn-discard-pending" class="btn secondary">放弃</button>
+    </div>
+  </section>
+
+  <section id="quota-panel" class="panel hidden">
+    <h2>Google API 配额不足（403 rateLimitExceeded）</h2>
+    <p class="muted">当前请求命中了 rclone 内置共享 Client ID 的项目配额。项目 <code>202264815644</code> 由所有 rclone 用户共用，上传大文件时很容易触发每分钟请求上限。rclone 官方文档也说明：内置 Client ID 正在 2026 年退役，创建自己的 Client ID 已从“推荐”变成“必需”。</p>
+    <ol class="muted" style="margin:8px 0;padding-left:20px;">
+      <li>打开 <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener noreferrer">Google Auth Platform 概览</a>，创建或选择一个 Google Cloud 项目。</li>
+      <li>打开 <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener noreferrer">Google Drive API 库</a>，搜索 <strong>Drive</strong>，点击 <strong>启用 / Enable</strong>。</li>
+      <li>在 Overview / 概览点 <strong>Get started / 开始使用</strong>；填写应用名、支持邮箱；Audience 选 <strong>External / 外部</strong>；填写联系信息并创建。</li>
+      <li>在 Data Access / 数据访问添加 scope <code>https://www.googleapis.com/auth/drive</code>，保存。</li>
+      <li>在 Audience / 受众添加你的 Google 账号为测试用户；建议 <strong>Publish app / 发布应用</strong>，否则测试授权通常 7 天后过期。</li>
+      <li>在 Overview / 概览点 <strong>Create OAuth client / 创建 OAuth 客户端</strong>，类型选 <strong>Desktop app / 桌面应用</strong>，复制 Client ID 和 Client Secret。</li>
+      <li>回到本面板，点账号“编辑”，填入新的 Client ID / Client Secret，完成授权。</li>
+    </ol>
+    <div class="toolbar">
+      <button id="btn-fix-quota" class="btn primary">配置账号的 Client ID</button>
+      <button id="btn-retry-upload" class="btn secondary">重试上传</button>
+    </div>
+    <p class="hint warn">如果当前已挂载，点击“配置”会先断开该账号，然后进入重新授权。上传失败时，云端可能残留 <code>.rclone-web-upload-</code> 临时文件，需要在 Google 云盘中手动删除。</p>
+  </section>
+
+  <nav id="tabs" class="tabs hidden" role="tablist">
+    <button class="tab active" data-tab="accounts" role="tab">账号</button>
+    <button class="tab" data-tab="mounts" role="tab" data-i18n="tab.mounts">挂载</button>
+    <button class="tab" data-tab="uploads" role="tab" data-i18n="tab.uploads">上传</button>
+    <button class="tab" data-tab="cloud" role="tab">云端</button>
+    <button class="tab" data-tab="settings" role="tab">设置</button>
+    <button class="tab" data-tab="logs" role="tab">日志</button>
+  </nav>
+
+  <main id="tab-content" class="hidden">
+    <section class="tab-panel" data-panel="accounts">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Google 账号</h2>
+            <p class="muted">每个账号挂载到独立目录，目录名就是账号名称；名称只能包含中文、字母、数字、空格、下划线和连字符，且不能重复。</p>
+          </div>
+          <div class="toolbar">
+            <button id="btn-open-add" class="btn primary small">添加账号</button>
+            <button class="btn secondary small" data-action="mount-all">全部挂载</button>
+            <button class="btn danger small" data-action="disconnect-all">全部断开</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="grid accounts-table">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>挂载状态</th>
+                <th>挂载目录</th>
+                <th>上传</th>
+                <th>OAuth Client</th>
+                <th class="actions-col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="tab-panel hidden" data-panel="mounts">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>挂载目录</h2>
+            <p class="muted">每个账号一个独立目录，可同时挂载多个账号。切换/断开某个账号不会影响其他账号。</p>
+          </div>
+          <div class="toolbar">
+            <button class="btn secondary small" data-action="mount-all">全部挂载</button>
+            <button class="btn danger small" data-action="disconnect-all">全部断开</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="grid mounts-table">
+            <thead>
+              <tr>
+                <th>账号</th>
+                <th>目录</th>
+                <th>状态</th>
+                <th>当前传输</th>
+                <th>速度 / ETA</th>
+                <th class="actions-col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="mounts-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>挂载目录上传活动</h2>
+        <p id="mount-summary" class="muted">暂无上传活动。</p>
+        <div class="table-wrap">
+          <table class="grid mount-activity-table">
+            <thead>
+              <tr>
+                <th>账号</th>
+                <th>文件</th>
+                <th>进度</th>
+                <th>已传 / 总大小</th>
+                <th>速度</th>
+                <th>ETA</th>
+              </tr>
+            </thead>
+            <tbody id="mount-active-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>最近完成</h2>
+        <div class="table-wrap">
+          <table class="grid mount-activity-table">
+            <thead>
+              <tr>
+                <th>账号</th>
+                <th>文件</th>
+                <th>状态</th>
+                <th>放入</th>
+                <th>完成</th>
+                <th>大小</th>
+                <th>用时</th>
+                <th>平均速度</th>
+              </tr>
+            </thead>
+            <tbody id="mount-recent-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel hidden" data-panel="uploads">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>上传任务</h2>
+            <p class="muted">每个账号可同时运行多个上传任务；上传使用 Google Drive 断点续传会话，不依赖挂载，也不经过浏览器请求。</p>
+          </div>
+          <div class="toolbar">
+            <button id="btn-open-upload" class="btn primary small">新增上传</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="grid uploads-table">
+            <thead>
+              <tr>
+                <th>账号</th>
+                <th>文件</th>
+                <th>阶段</th>
+                <th>进度</th>
+                <th>已传 / 总大小</th>
+                <th>速度</th>
+                <th>ETA</th>
+                <th>MD5</th>
+                <th class="actions-col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="uploads-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="tab-panel hidden" data-panel="cloud">
+      <div class="subtabs">
+        <button class="subtab active" data-cloud-tab="browse">文件浏览</button>
+        <button class="subtab" data-cloud-tab="downloads">下载任务</button>
+        <button class="subtab" data-cloud-tab="sync">变更监视</button>
+      </div>
+      <div class="panel subpanel" data-cloud-panel="browse">
+        <div class="panel-head">
+          <div>
+            <h2>云端文件浏览</h2>
+            <p class="muted">这里只浏览 Google Drive 云端文件（“我的云端硬盘”根目录及其子目录），不会显示本机目录。本机挂载目录请到“挂载”Tab 或文件管理器查看。根目录的“计算机”入口（类型 PC）用于查看 Google Drive PC 数据；Google 官方 API 尚未提供直接的 Computers 列表，面板通过孤立目录识别，可能不完整。MD5 来自 Google Drive 元数据；原生 Google 文档和快捷方式没有可直接下载的 MD5。</p>
+          </div>
+          <div class="segmented">
+            <button id="btn-drive-refresh" class="btn secondary small">刷新</button>
+            <button id="btn-drive-more" class="btn secondary small hidden">加载更多</button>
+            <button id="btn-drive-mkdir" class="btn secondary small">新建目录</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="drive-account">账号</label>
+            <select id="drive-account"></select>
+          </div>
+          <div class="form-row">
+            <label for="drive-download-dir">下载目录</label>
+            <input id="drive-download-dir" type="text" autocomplete="off" spellcheck="false" value="~/Downloads" placeholder="~/Downloads">
+          </div>
+        </div>
+        <div id="drive-breadcrumb" class="breadcrumb"></div>
+        <div class="table-wrap">
+          <table class="grid drive-table">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>类型</th>
+                <th>大小</th>
+                <th>修改时间</th>
+                <th>MD5</th>
+                <th class="actions-col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="drive-body"></tbody>
+          </table>
+        </div>
+        <p id="drive-note" class="muted small"></p>
+      </div>
+
+      <div class="panel subpanel hidden" data-cloud-panel="downloads">
+        <div class="panel-head">
+          <div>
+            <h2>下载任务</h2>
+            <p class="muted">由面板进程下载到本地，支持断点续传、暂停/继续/取消/删除任务记录；同时运行数量可在“设置 → 运行环境”调整，默认 3 个。关闭浏览器不会影响下载。</p>
+          </div>
+          <div class="segmented">
+            <button id="btn-open-download-dir" class="btn secondary small">打开下载目录</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="grid">
+            <thead>
+              <tr>
+                <th>账号</th>
+                <th>文件</th>
+                <th>本地路径</th>
+                <th>阶段</th>
+                <th>进度</th>
+                <th>速度</th>
+                <th>ETA</th>
+                <th class="actions-col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="downloads-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel subpanel hidden" data-cloud-panel="sync">
+        <div class="panel-head">
+          <div>
+            <h2>云端变更监视</h2>
+            <p class="muted">挂载后每 60 秒递归对比云端文件元数据（路径、大小、修改时间），只读元数据，不下载文件内容。</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="grid">
+            <thead>
+              <tr>
+                <th>账号</th>
+                <th>状态</th>
+                <th>上次检查</th>
+                <th>错误</th>
+              </tr>
+            </thead>
+            <tbody id="sync-status-body"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="grid">
+            <thead>
+              <tr>
+                <th>账号</th>
+                <th>变更</th>
+                <th>路径</th>
+                <th>大小</th>
+                <th>时间</th>
+              </tr>
+            </thead>
+            <tbody id="sync-changes-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="tab-panel hidden" data-panel="settings">
+      <div class="subtabs">
+        <button class="subtab active" data-settings-tab="vault">账号库</button>
+        <button class="subtab" data-settings-tab="global">全局 Client</button>
+        <button class="subtab" data-settings-tab="env">运行环境</button>
+        <button class="subtab" data-settings-tab="guide">OAuth 指南</button>
+        <button class="subtab" data-settings-tab="security">安全说明</button>
+      </div>
+
+      <div class="panel subpanel" data-settings-panel="vault">
+        <div class="panel-head">
+          <div>
+            <h2>账号库</h2>
+            <p id="vault-info" class="muted"></p>
+          </div>
+          <button id="btn-settings-reset" class="btn danger small">删除账号库并重新开始</button>
+        </div>
+        <p class="hint">账号库使用 AES-256-GCM 加密，密钥由 PBKDF2-HMAC-SHA256（600,000 次）从你的密码派生；密码不保存。保存账号时，Client ID / Client Secret 与 OAuth token 一起加密保存。</p>
+      </div>
+
+      <div class="panel subpanel hidden" data-settings-panel="global">
+        <h2>全局自定义 Client ID / Secret</h2>
+        <p class="muted">保存后，新添加的 Google 账号默认使用这套 OAuth Client。已有账号可以在“编辑”里点“使用全局 Client 并重新授权”。</p>
+        <p id="global-summary" class="muted" style="margin:9px 0 0;"></p>
+        <div class="toolbar" style="margin-top:10px;">
+          <button id="btn-open-global" class="btn primary">编辑全局 Client</button>
+          <button id="btn-reveal-global" class="btn secondary small">查看已保存 Client ID / Secret</button>
+        </div>
+        <p class="hint warn">全局 Client 只影响“之后新添加的账号”和主动选择“使用全局 Client”的已有账号；不会自动改变已有账号当前正在使用的 Client。</p>
+      </div>
+
+      <div class="panel subpanel hidden" data-settings-panel="env">
+        <h2>系统环境</h2>
+        <p class="muted">这些设置保存在程序目录的 <code>go-drive.json</code>；账号库未解锁时也可以修改。</p>
+        <p class="hint" data-i18n-html="env.rules"><strong>生效规则：</strong>代理、rclone 路径、挂载根目录、上传/下载并发和缩略图开关保存后立即生效；已运行的挂载继续使用原来的连接和 rclone 进程，重新挂载后使用新配置。只有监听地址变更需要重启面板。</p>
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="sys-proxy">SOCKS5 代理</label>
+            <input id="sys-proxy" type="text" autocomplete="off" spellcheck="false" placeholder="socks5://127.0.0.1:8090；留空表示直连">
+          </div>
+          <div class="form-row">
+            <label for="sys-listen">监听地址</label>
+            <input id="sys-listen" type="text" autocomplete="off" spellcheck="false" placeholder="127.0.0.1:8099">
+          </div>
+          <div class="form-row">
+            <label for="sys-rclone">rclone 路径</label>
+            <div class="input-row">
+              <input id="sys-rclone" type="text" autocomplete="off" spellcheck="false" placeholder="留空自动扫描">
+              <button id="btn-scan-rclone" class="btn secondary small">自动扫描</button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="sys-mount">挂载根目录</label>
+            <input id="sys-mount" type="text" autocomplete="off" spellcheck="false" placeholder="留空使用 go-drive-user/mount">
+          </div>
+          <div class="form-row">
+            <label for="sys-upload-concurrency">上传并发</label>
+            <input id="sys-upload-concurrency" type="number" min="1" max="10" step="1" autocomplete="off" placeholder="3">
+          </div>
+          <div class="form-row">
+            <label for="sys-download-concurrency">下载并发</label>
+            <input id="sys-download-concurrency" type="number" min="1" max="10" step="1" autocomplete="off" placeholder="3">
+          </div>
+          <div class="form-row" style="grid-column: 1 / -1;">
+            <label class="check" for="sys-thumbnails"><input id="sys-thumbnails" type="checkbox"> 显示云端缩略图（关闭可减少 Google API 调用）</label>
+          </div>
+        </div>
+        <div class="toolbar" style="margin-top:10px;">
+          <button id="btn-save-system" class="btn primary">保存系统配置</button>
+          <button id="btn-download-rclone" class="btn secondary">自动下载最新 rclone</button>
+        </div>
+        <p id="sys-note" class="notice"></p>
+        <p id="sys-scan-result" class="muted small"></p>
+        <div class="kv-grid" style="margin-top:12px;">
+          <div class="kv"><span>配置文件</span><strong id="env-config">—</strong></div>
+          <div class="kv"><span>用户数据目录</span><strong id="env-user">—</strong></div>
+          <div class="kv"><span>挂载根目录</span><strong id="env-mount-base">—</strong></div>
+          <div class="kv"><span>rclone 版本</span><strong id="env-rclone">—</strong></div>
+          <div class="kv"><span>当前 SOCKS5</span><strong id="env-proxy">—</strong></div>
+          <div class="kv"><span>临时缓存可用</span><strong id="env-cache-free">—</strong></div>
+          <div class="kv"><span>本地磁盘可用</span><strong id="env-home-free">—</strong></div>
+        </div>
+      </div>
+
+      <div class="panel subpanel hidden" data-settings-panel="guide">
+        <h2>Google OAuth Client 配置指南（推荐，避免 403 配额）</h2>
+        <ol class="muted" style="margin:8px 0;padding-left:20px;">
+          <li>打开 <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener noreferrer">Google Auth Platform 概览</a>，创建或选择项目。</li>
+          <li>打开 <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener noreferrer">Google Drive API 库</a>，搜索 <strong>Drive</strong>，点击 <strong>启用 / Enable</strong>。</li>
+          <li>在 Overview / 概览点 <strong>Get started / 开始使用</strong>；填写应用名、支持邮箱；Audience 选 <strong>External / 外部</strong>；填写联系信息并创建。</li>
+          <li>在 Data Access / 数据访问添加 scope <code>https://www.googleapis.com/auth/drive</code>，保存。</li>
+          <li>在 Audience / 受众添加你的 Google 账号为测试用户；建议 <strong>Publish app / 发布应用</strong>，否则测试授权通常 7 天后过期。发布按钮灰色时，先在 Branding / 品牌填主页和隐私政策 URL。</li>
+          <li>在 Overview / 概览点 <strong>Create OAuth client / 创建 OAuth 客户端</strong>，类型选 <strong>Desktop app / 桌面应用</strong>，复制 Client ID 和 Client Secret。</li>
+          <li>回到本面板，点账号“编辑”，填入新的 Client ID / Client Secret 并完成授权。</li>
+        </ol>
+        <p class="hint">桌面应用通常不需要手动填重定向 URI；如果控制台要求，填 <code>http://127.0.0.1:53682/</code>。</p>
+      </div>
+
+      <div class="panel subpanel hidden security" data-settings-panel="security">
+        <h2>安全说明</h2>
+        <ul>
+          <li data-i18n-html="security.listen">面板默认启动后只监听 <code>127.0.0.1</code>（默认端口 8099），不会暴露到局域网；可在设置中改端口，但监听主机仍只允许 <code>127.0.0.1</code>。</li>
+          <li>账号库使用 AES-256-GCM 加密；密码不保存，每次启动需要输入。</li>
+          <li>保存账号时，Client ID / Client Secret 与 OAuth token 一起加密保存；选择“仅本次使用”则只存在内存。</li>
+          <li data-i18n-html="security.rclone">“自动下载最新 rclone”会从 GitHub Release 下载压缩包，先用官方 <code>SHA256SUMS</code> 校验，再保存到 <code>go-drive-user/bin/rclone</code>；程序直接执行该文件，不会复制到运行时目录。手动配置的 rclone 路径由你保证来源可信。</li>
+          <li>除你主动点击“自动下载最新 rclone”外，程序不会下载其他程序。</li>
+          <li data-i18n-html="security.temp">每个账号的临时配置、OAuth 令牌、VFS 缓存都在 <code>go-drive-user/runtime</code> 的 <code>0700</code> 目录；正常退出、Ctrl-C、SIGTERM 会清理。关闭浏览器或终端不会退出面板。</li>
+          <li data-i18n-html="security.mount">每个挂载使用独立的本机 rclone RC 端口和随机密码，只监听 <code>127.0.0.1</code>。</li>
+          <li>大文件上传/下载完成后会对比本地与云端 MD5，不一致不会报告成功。</li>
+          <li>所有网络请求通过 <code id="proxy-text">socks5://127.0.0.1:8090</code>。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="tab-panel hidden" data-panel="logs">
+      <div class="panel">
+        <h2>运行日志（已自动隐藏令牌）</h2>
+        <pre id="logs">暂无日志。</pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal" role="document">
+      <div class="modal-head">
+        <h2 id="modal-title">—</h2>
+        <button id="modal-close" class="modal-close" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="modal-account-add" class="modal-section hidden">
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="new-label">账号名称</label>
+              <input id="new-label" type="text" autocomplete="off" placeholder="例如：个人、工作、备份">
+            </div>
+            <div class="form-row">
+              <label for="new-client-id">Client ID（可选）</label>
+              <input id="new-client-id" type="text" autocomplete="off" spellcheck="false" placeholder="留空使用全局或 rclone 内置 Client ID">
+            </div>
+            <div class="form-row">
+              <label for="new-client-secret">Client Secret（可选）</label>
+              <input id="new-client-secret" type="password" autocomplete="off" spellcheck="false" placeholder="与 Client ID 同时填写">
+            </div>
+          </div>
+          <p class="hint">账号名称会作为挂载目录名。授权成功后可以选择保存到加密账号库，或仅本次使用。</p>
+          <p class="hint warn">默认使用 rclone 内置 Client ID；它是所有用户共享的 OAuth 项目，容易触发 403 配额。长期使用或上传大文件，建议填写自己的 Google OAuth Client ID。</p>
+        </div>
+
+        <div id="modal-account-edit" class="modal-section hidden">
+          <p class="muted">账号：<strong id="edit-label">—</strong></p>
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="edit-name">账号名称</label>
+              <input id="edit-name" type="text" autocomplete="off" placeholder="例如：个人、工作">
+            </div>
+            <div class="form-row">
+              <label for="edit-client-id">新的 Client ID（可选）</label>
+              <input id="edit-client-id" type="text" autocomplete="off" spellcheck="false" placeholder="留空保持当前设置">
+            </div>
+            <div class="form-row">
+              <label for="edit-client-secret">新的 Client Secret（可选）</label>
+              <input id="edit-client-secret" type="password" autocomplete="off" spellcheck="false" placeholder="留空保持当前设置">
+            </div>
+          </div>
+          <p id="edit-current" class="muted" style="margin:9px 0 0;"></p>
+          <p class="hint warn">修改 Client ID / Secret 后必须重新授权，因为 Google 的 refresh token 与 Client ID 绑定。内置 Client ID 是 rclone 的共享 OAuth 项目，容易触发 403 配额。</p>
+        </div>
+
+        <div id="modal-upload" class="modal-section hidden">
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="upload-account">账号</label>
+              <select id="upload-account"></select>
+            </div>
+            <div class="form-row">
+              <label for="upload-local">本地文件路径</label>
+              <div class="input-row">
+                <input id="upload-local" type="text" autocomplete="off" spellcheck="false" placeholder="/home/alice/备份/大文件.tar">
+                <button id="btn-browse" class="btn secondary small">浏览…</button>
+              </div>
+              <p id="upload-local-info" class="muted"></p>
+            </div>
+            <div class="form-row">
+              <label for="upload-remote-dir">上传到云盘目录</label>
+              <input id="upload-remote-dir" type="text" value="上传" placeholder="留空表示云盘根目录">
+            </div>
+          </div>
+          <label class="check" style="margin-top:9px;"><input id="upload-overwrite" type="checkbox"> 允许覆盖同名文件</label>
+          <p class="hint">支持暂停、继续和断点续传。关闭浏览器不会影响上传；退出面板会中断上传，但会保存断点，下次启动后可在“上传任务”里继续。网络中断会自动重试，超过 30 分钟仍失败时会保留断点，稍后可继续。</p>
+          <p class="hint warn"><strong>上传期间请保持电脑供电和网络稳定。</strong>200GB 上传可能持续数小时。Google 上传会话通常保留约 7 天；取消上传会删除断点。</p>
+        </div>
+
+        <div id="modal-global-client" class="modal-section hidden">
+          <p class="muted">保存后，新添加的 Google 账号默认使用这套 OAuth Client。已有账号可以在“编辑”里点“使用全局 Client 并重新授权”。</p>
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="global-client-id">全局 Client ID</label>
+              <input id="global-client-id" type="text" autocomplete="off" spellcheck="false" placeholder="xxxxx.apps.googleusercontent.com">
+            </div>
+            <div class="form-row">
+              <label for="global-client-secret">全局 Client Secret</label>
+              <input id="global-client-secret" type="password" autocomplete="off" spellcheck="false" placeholder="留空保持当前已保存 Secret">
+            </div>
+          </div>
+          <div id="global-password-area" class="form-grid hidden">
+            <div class="form-row">
+              <label for="global-password">设置账号库密码（至少 8 位）</label>
+              <input id="global-password" type="password" autocomplete="new-password">
+            </div>
+            <div class="form-row">
+              <label for="global-confirm">确认密码</label>
+              <input id="global-confirm" type="password" autocomplete="new-password">
+            </div>
+          </div>
+          <p id="global-current" class="muted" style="margin:9px 0 0;"></p>
+          <p class="hint warn">全局 Client 只影响“之后新添加的账号”和主动选择“使用全局 Client”的已有账号；不会自动改变已有账号当前正在使用的 Client。</p>
+        </div>
+
+        <div id="modal-drive-mkdir" class="modal-section hidden">
+          <div class="form-row">
+            <label for="drive-new-name">目录名称</label>
+            <input id="drive-new-name" type="text" autocomplete="off" spellcheck="false" placeholder="例如：备份">
+          </div>
+          <p class="hint">在当前云端目录下创建目录。</p>
+        </div>
+
+        <div id="modal-drive-rename" class="modal-section hidden">
+          <p class="muted">当前名称：<strong id="drive-rename-current">—</strong></p>
+          <div class="form-row">
+            <label for="drive-rename-name">新名称</label>
+            <input id="drive-rename-name" type="text" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+
+        <div id="modal-confirm" class="modal-section hidden">
+          <p id="confirm-message" class="muted"></p>
+        </div>
+
+        <div id="modal-prompt" class="modal-section hidden">
+          <p id="prompt-message" class="muted"></p>
+          <div class="form-row">
+            <label id="prompt-label" for="prompt-input">名称</label>
+            <input id="prompt-input" type="text" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+
+        <div id="modal-credentials" class="modal-section hidden">
+          <p class="muted">账号：<strong id="credentials-label">—</strong></p>
+          <p class="muted">Client ID：<code id="credentials-client-id" class="mono">—</code></p>
+          <p class="muted">Client Secret：<code id="credentials-secret" class="mono">—</code></p>
+          <p class="hint warn">敏感信息，仅在账号库解锁后显示。请勿截图或分享。</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div id="modal-actions-account-add" class="modal-actions hidden">
+          <button id="btn-add-account" class="btn primary">添加并授权</button>
+        </div>
+        <div id="modal-actions-account-edit" class="modal-actions hidden">
+          <button id="btn-edit-rename" class="btn secondary">只保存名称</button>
+          <button id="btn-edit-reauth" class="btn primary">保存并重新授权</button>
+          <button id="btn-edit-global" class="btn secondary">使用全局 Client 并重新授权</button>
+        </div>
+        <div id="modal-actions-upload" class="modal-actions hidden">
+          <button id="btn-start-upload" class="btn primary">开始上传</button>
+        </div>
+        <div id="modal-actions-global" class="modal-actions hidden">
+          <button id="btn-save-global" class="btn primary">保存全局 Client</button>
+          <button id="btn-clear-global" class="btn danger">清除全局 Client</button>
+        </div>
+        <div id="modal-actions-drive-mkdir" class="modal-actions hidden">
+          <button id="btn-drive-mkdir-confirm" class="btn primary">创建目录</button>
+        </div>
+        <div id="modal-actions-drive-rename" class="modal-actions hidden">
+          <button id="btn-drive-rename-confirm" class="btn primary">重命名</button>
+        </div>
+        <div id="modal-actions-confirm" class="modal-actions hidden">
+          <button id="btn-confirm-cancel" class="btn secondary">取消</button>
+          <button id="btn-confirm-ok" class="btn danger">确定</button>
+        </div>
+        <div id="modal-actions-prompt" class="modal-actions hidden">
+          <button id="btn-prompt-cancel" class="btn secondary">取消</button>
+          <button id="btn-prompt-ok" class="btn primary">确定</button>
+        </div>
+        <div id="modal-actions-credentials" class="modal-actions hidden">
+          <button id="btn-credentials-close" class="btn secondary">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>关闭浏览器不影响挂载、上传和下载 · 退出面板才断开挂载/中断任务 · 加密账号库保留</span>
+    <button id="btn-shutdown" class="btn secondary small">退出面板</button>
+  </footer>
+</div>
+
+<script>
+var I18N_EN = {
+  "200GB 上传可能持续数小时。Google 上传会话通常保留约 7 天；取消上传会删除断点。": "A 200 GB upload may take hours. Google upload sessions usually last about 7 days; canceling an upload deletes the resumable state.",
+  "Client ID（可选）": "Client ID (optional)",
+  "Client Secret（可选）": "Client Secret (optional)",
+  "Create OAuth client / 创建 OAuth 客户端": "Create OAuth client",
+  "Desktop app / 桌面应用": "Desktop app",
+  "External / 外部": "External",
+  "Get started / 开始使用": "Get started",
+  "Google API 配额不足（403 rateLimitExceeded）": "Google API quota exceeded (403 rateLimitExceeded)",
+  "Google Auth Platform 概览": "Google Auth Platform overview",
+  "Google Drive API 库": "Google Drive API library",
+  "Google OAuth Client 配置指南（推荐，避免 403 配额）": "Google OAuth Client setup guide (recommended to avoid 403 quota)",
+  "Google 云盘面板": "Google Drive Panel",
+  "Google 账号": "Google accounts",
+  "OAuth 指南": "OAuth guide",
+  "Publish app / 发布应用": "Publish app",
+  "SOCKS5 代理": "SOCKS5 proxy",
+  "SOCKS5 检测中": "Checking SOCKS5",
+  "rclone 版本": "rclone version",
+  "rclone 路径": "rclone path",
+  "“自动下载最新 rclone”会从 GitHub Release 下载压缩包，先用官方": "“Download latest rclone” downloads the archive from GitHub Releases and first verifies it with the official",
+  "上传": "Upload",
+  "上传任务": "Upload tasks",
+  "上传到云盘目录": "Upload to cloud directory",
+  "上传并发": "Upload concurrency",
+  "上传期间请保持电脑供电和网络稳定。": "Keep the computer powered and the network stable during upload.",
+  "上次检查": "Last check",
+  "下载任务": "Download tasks",
+  "下载并发": "Download concurrency",
+  "下载目录": "Download directory",
+  "临时文件，需要在 Google 云盘中手动删除。": "temporary file; delete it manually in Google Drive.",
+  "临时缓存可用": "Temp cache free",
+  "云端": "Cloud",
+  "云端变更监视": "Cloud change monitor",
+  "云端文件浏览": "Cloud file browser",
+  "仅本次使用": "This session only",
+  "代理、rclone 路径、挂载根目录、上传/下载并发和缩略图开关保存后立即生效；已运行的挂载继续使用原来的连接和 rclone 进程，重新挂载后使用新配置。只有监听地址变更需要重启面板。": "Proxy, rclone path, mount root, upload/download concurrency and thumbnail toggle take effect immediately after saving; existing mounts keep their current connection and rclone process, and use the new settings after remounting. Only a listen-address change requires a panel restart.",
+  "使用全局 Client 并重新授权": "Use global Client and reauthorize",
+  "保存全局 Client": "Save global Client",
+  "保存到加密账号库": "Save to encrypted vault",
+  "保存后，新添加的 Google 账号默认使用这套 OAuth Client。已有账号可以在“编辑”里点“使用全局 Client 并重新授权”。": "After saving, new Google accounts use this OAuth Client by default. Existing accounts can click “Use global Client and reauthorize” in Edit.",
+  "保存并重新授权": "Save and reauthorize",
+  "保存系统配置": "Save system settings",
+  "保存账号时，Client ID / Client Secret 与 OAuth token 一起加密保存；选择“仅本次使用”则只存在内存。": "When saving an account, the Client ID / Client Secret are encrypted together with the OAuth token; “This session only” keeps them in memory only.",
+  "修改 Client ID / Secret 后必须重新授权，因为 Google 的 refresh token 与 Client ID 绑定。内置 Client ID 是 rclone 的共享 OAuth 项目，容易触发 403 配额。": "You must reauthorize after changing the Client ID / Secret because Google refresh tokens are bound to the Client ID. The built-in Client ID is rclone's shared OAuth project and easily hits 403 quota.",
+  "修改时间": "Modified",
+  "允许覆盖同名文件": "Allow overwriting files with the same name",
+  "全局 Client": "Global Client",
+  "全局 Client ID": "Global Client ID",
+  "全局 Client Secret": "Global Client Secret",
+  "全局 Client 只影响“之后新添加的账号”和主动选择“使用全局 Client”的已有账号；不会自动改变已有账号当前正在使用的 Client。": "The global Client only affects accounts added afterwards and existing accounts that explicitly choose “Use global Client”; it does not change the Client currently used by existing accounts.",
+  "全局自定义 Client ID / Secret": "Global custom Client ID / Secret",
+  "全部挂载": "Mount all",
+  "全部断开": "Disconnect all",
+  "关闭": "Close",
+  "关闭浏览器不影响挂载、上传和下载 · 退出面板才断开挂载/中断任务 · 加密账号库保留": "Closing the browser does not affect mounts, uploads or downloads · Exit the panel to disconnect mounts / interrupt tasks · Encrypted vault is kept",
+  "准备中…": "Preparing…",
+  "创建目录": "Create directory",
+  "删除账号库并重新开始": "Delete vault and start over",
+  "刷新": "Refresh",
+  "加入“不使用代理”的例外。": "Add them to the “No proxy” exceptions.",
+  "加密密码": "Vault password",
+  "加载更多": "Load more",
+  "取消": "Cancel",
+  "取消授权": "Cancel authorization",
+  "变更": "Changes",
+  "变更监视": "Change monitor",
+  "只保存名称": "Save name only",
+  "名称": "Name",
+  "启用 / Enable": "Enable",
+  "回到本面板，点账号“编辑”，填入新的 Client ID / Client Secret 并完成授权。": "Return to this panel, click “Edit” on the account, enter the new Client ID / Client Secret, and complete authorization.",
+  "回到本面板，点账号“编辑”，填入新的 Client ID / Client Secret，完成授权。": "Return to this panel, click “Edit” on the account, enter the new Client ID / Client Secret, and complete authorization.",
+  "在 Audience / 受众添加你的 Google 账号为测试用户；建议": "Add your Google account as a test user under Audience; we recommend",
+  "在 Data Access / 数据访问添加 scope": "Add the scope under Data Access",
+  "在 Overview / 概览点": "Click in Overview",
+  "在当前云端目录下创建目录。": "Create a directory in the current cloud directory.",
+  "复制授权链接": "Copy authorization link",
+  "多账号并发挂载 · 独立目录 · 加密账号库 · 上传完整性校验": "Multi-account concurrent mounts · Separate directories · Encrypted vault · Upload integrity checks",
+  "大小": "Size",
+  "大文件上传/下载完成后会对比本地与云端 MD5，不一致不会报告成功。": "After a large upload/download, local and cloud MD5 are compared; a mismatch is never reported as success.",
+  "如果 Google 页面打不开：": "If the Google page does not open:",
+  "如果当前已挂载，点击“配置”会先断开该账号，然后进入重新授权。上传失败时，云端可能残留": "If the account is mounted, clicking “Configure” disconnects it first and then starts reauthorization. If an upload fails, a",
+  "安全说明": "Security",
+  "完成": "Done",
+  "已传 / 总大小": "Transferred / total",
+  "已通过 Google 授权。是否保存到本地加密账号库？保存后下次启动只需输入账号库密码，不用重新走 Google 授权。": "Google authorization succeeded. Save to the local encrypted vault? Next time you only need the vault password instead of Google authorization.",
+  "平均速度": "Average speed",
+  "开始上传": "Start upload",
+  "当前 SOCKS5": "Current SOCKS5",
+  "当前传输": "Current transfer",
+  "当前名称：": "Current name:",
+  "当前请求命中了 rclone 内置共享 Client ID 的项目配额。项目": "The current request hit the project quota of rclone's built-in shared Client ID. Project",
+  "忘记密码时只能删除账号库并重新授权所有账号。密码无法恢复。": "If you forget the password, the only option is to delete the vault and reauthorize all accounts. The password cannot be recovered.",
+  "所有网络请求通过": "All network requests use",
+  "打开": "Open",
+  "打开 Google 授权页面": "Open Google authorization page",
+  "打开下载目录": "Open download directory",
+  "挂载": "Mount",
+  "挂载后每 60 秒递归对比云端文件元数据（路径、大小、修改时间），只读元数据，不下载文件内容。": "After mounting, every 60 seconds recursively compare cloud file metadata (path, size, modified time); metadata only, no file content is downloaded.",
+  "挂载根目录": "Mount root",
+  "挂载状态": "Mount status",
+  "挂载目录": "Mount directory",
+  "挂载目录上传活动": "Mount directory upload activity",
+  "授权成功": "Authorization succeeded",
+  "操作": "Actions",
+  "支持暂停、继续和断点续传。关闭浏览器不会影响上传；退出面板会中断上传，但会保存断点，下次启动后可在“上传任务”里继续。网络中断会自动重试，超过 30 分钟仍失败时会保留断点，稍后可继续。": "Supports pause, resume and resumable uploads. Closing the browser does not affect uploads; exiting the panel interrupts uploads but saves resumable state, which can be resumed under “Upload tasks” next time. Network interruptions retry automatically; after 30 minutes of failures the resumable state is kept for later.",
+  "放入": "Put into",
+  "放弃": "Discard",
+  "敏感信息，仅在账号库解锁后显示。请勿截图或分享。": "Sensitive information, shown only after the vault is unlocked. Do not screenshot or share it.",
+  "文件": "File",
+  "文件浏览": "File browser",
+  "新名称": "New name",
+  "新增上传": "New upload",
+  "新建目录": "New directory",
+  "新的 Client ID（可选）": "New Client ID (optional)",
+  "新的 Client Secret（可选）": "New Client Secret (optional)",
+  "日志": "Logs",
+  "时间": "Time",
+  "显示云端缩略图（关闭可减少 Google API 调用）": "Show cloud thumbnails (disable to reduce Google API calls)",
+  "暂无上传活动。": "No upload activity.",
+  "暂无日志。": "No logs.",
+  "最近完成": "Recently completed",
+  "本地文件路径": "Local file path",
+  "本地磁盘可用": "Local disk free",
+  "本地路径": "Local path",
+  "查看已保存 Client ID / Secret": "View saved Client ID / Secret",
+  "校验，再保存到": "verification, then save to",
+  "桌面应用通常不需要手动填重定向 URI；如果控制台要求，填": "Desktop apps usually do not need a manual redirect URI; if the console requires one, enter",
+  "正在读取本机状态。": "Reading local status…",
+  "每个挂载使用独立的本机 rclone RC 端口和随机密码，只监听": "Each mount uses its own local rclone RC port and random password, listening only on",
+  "每个账号一个独立目录，可同时挂载多个账号。切换/断开某个账号不会影响其他账号。": "Each account has its own directory; multiple accounts can be mounted at once. Switching/disconnecting one account does not affect others.",
+  "每个账号可同时运行多个上传任务；上传使用 Google Drive 断点续传会话，不依赖挂载，也不经过浏览器请求。": "Each account can run multiple uploads at once; uploads use Google Drive resumable sessions, do not depend on mounts, and are not sent through the browser.",
+  "每个账号挂载到独立目录，目录名就是账号名称；名称只能包含中文、字母、数字、空格、下划线和连字符，且不能重复。": "Each account mounts to its own directory named after the account; names may contain Chinese, letters, digits, spaces, underscores and hyphens, and must be unique.",
+  "每个账号的临时配置、OAuth 令牌、VFS 缓存都在": "Each account's temporary config, OAuth token and VFS cache are stored in",
+  "浏览…": "Browse…",
+  "。": ".",
+  "浏览器也必须走 SOCKS5 代理。Firefox：设置 → 网络设置 → 手动配置代理 → SOCKS 主机": "The browser must also use the SOCKS5 proxy. Firefox: Settings → Network Settings → Manual proxy → SOCKS host",
+  "添加并授权": "Add and authorize",
+  "添加账号": "Add account",
+  "清除全局 Client": "Clear global Client",
+  "点击下面的按钮，在 Google 页面登录并允许 rclone 访问云盘。授权完成后本页会自动继续。其他已挂载账号不受影响。": "Click the button below, sign in on the Google page and allow rclone to access Drive. This page continues automatically after authorization. Other mounted accounts are unaffected.",
+  "状态": "Status",
+  "生效规则：": "Effective rules:",
+  "用户数据目录": "User data directory",
+  "用时": "Duration",
+  "由所有 rclone 用户共用，上传大文件时很容易触发每分钟请求上限。rclone 官方文档也说明：内置 Client ID 正在 2026 年退役，创建自己的 Client ID 已从“推荐”变成“必需”。": "It is shared by all rclone users and easily hits the per-minute request limit during large uploads. rclone's official docs also state that the built-in Client ID is being retired in 2026, making a custom Client ID mandatory rather than merely recommended.",
+  "由面板进程下载到本地，支持断点续传、暂停/继续/取消/删除任务记录；同时运行数量可在“设置 → 运行环境”调整，默认 3 个。关闭浏览器不会影响下载。": "The panel process downloads to local storage, with resumable downloads, pause/resume/cancel/delete task records; concurrency is configurable under Settings → Runtime, default 3. Closing the browser does not affect downloads.",
+  "的": "of",
+  "监听地址": "Listen address",
+  "目录": "Directory",
+  "目录名称": "Directory name",
+  "目录；正常退出、Ctrl-C、SIGTERM 会清理。关闭浏览器或终端不会退出面板。": "directory; normal exit, Ctrl-C and SIGTERM clean it up. Closing the browser or terminal does not exit the panel.",
+  "确定": "Confirm",
+  "确认密码": "Confirm password",
+  "等待 Google 授权": "Waiting for Google authorization",
+  "类型": "Type",
+  "系统环境": "System environment",
+  "编辑全局 Client": "Edit global Client",
+  "自动下载最新 rclone": "Download latest rclone",
+  "自动扫描": "Auto scan",
+  "解锁": "Unlock",
+  "解锁加密账号库": "Unlock encrypted vault",
+  "设置": "Settings",
+  "设置加密密码（至少 8 位）": "Set vault password (at least 8 characters)",
+  "设置账号库密码（至少 8 位）": "Set vault password (at least 8 characters)",
+  "账号": "Accounts",
+  "账号名称": "Account name",
+  "账号名称会作为挂载目录名。授权成功后可以选择保存到加密账号库，或仅本次使用。": "The account name is also the mount directory name. After authorization, save to the encrypted vault or use it for this session only.",
+  "账号库": "Vault",
+  "账号库使用 AES-256-GCM 加密，密钥由 PBKDF2-HMAC-SHA256（600,000 次）从你的密码派生；密码不保存。保存账号时，Client ID / Client Secret 与 OAuth token 一起加密保存。": "The vault uses AES-256-GCM; the key is derived from your password with PBKDF2-HMAC-SHA256 (600,000 iterations); the password is not stored. When saving an account, the Client ID / Client Secret are encrypted together with the OAuth token.",
+  "账号库使用 AES-256-GCM 加密；密码不保存，每次启动需要输入。": "The vault uses AES-256-GCM; the password is not stored and must be entered on each start.",
+  "账号配置保存在本地加密文件中。输入密码后才能读取已保存的 Google 账号。密码不会保存，关闭面板后需要重新输入。": "Account configuration is stored in a local encrypted file. Enter the password to read saved Google accounts. The password is not stored and must be re-entered after closing the panel.",
+  "账号：": "Account:",
+  "路径": "Path",
+  "运行日志（已自动隐藏令牌）": "Runtime logs (tokens automatically hidden)",
+  "运行环境": "Runtime",
+  "这些设置保存在程序目录的": "These settings are saved in the program directory",
+  "这里只浏览 Google Drive 云端文件（“我的云端硬盘”根目录及其子目录），不会显示本机目录。本机挂载目录请到“挂载”Tab 或文件管理器查看。根目录的“计算机”入口（类型 PC）用于查看 Google Drive PC 数据；Google 官方 API 尚未提供直接的 Computers 列表，面板通过孤立目录识别，可能不完整。MD5 来自 Google Drive 元数据；原生 Google 文档和快捷方式没有可直接下载的 MD5。": "This page browses Google Drive cloud files only (My Drive root and subdirectories); local directories are not shown. See the Mounts tab or your file manager for local mount directories. The “计算机” entry (type PC) at the root shows Google Drive PC data; Google's official API does not yet provide a direct Computers list, so the panel identifies orphaned directories and may be incomplete. MD5 comes from Google Drive metadata; native Google Docs and shortcuts have no directly downloadable MD5.",
+  "进度": "Progress",
+  "退出面板": "Exit panel",
+  "速度": "Speed",
+  "速度 / ETA": "Speed / ETA",
+  "配置文件": "Config file",
+  "配置账号的 Client ID": "Configure account Client ID",
+  "重命名": "Rename",
+  "重试上传": "Retry upload",
+  "错误": "Error",
+  "阶段": "Phase",
+  "除你主动点击“自动下载最新 rclone”外，程序不会下载其他程序。": "Except when you explicitly click “Download latest rclone”, the program downloads no other software.",
+  "面板默认启动后只监听": "By default the panel listens only on",
+  "默认使用 rclone 内置 Client ID；它是所有用户共享的 OAuth 项目，容易触发 403 配额。长期使用或上传大文件，建议填写自己的 Google OAuth Client ID。": "Uses rclone's built-in Client ID by default; it is a shared OAuth project for all users and easily hits 403 quota. For long-term use or large uploads, provide your own Google OAuth Client ID.",
+  "（默认端口 8099），不会暴露到局域网；可在设置中改端口，但监听主机仍只允许": " (default port 8099), and is not exposed to the LAN; you can change the port in Settings, but the host must remain",
+  "，保存。": ", save.",
+  "，创建或选择一个 Google Cloud 项目。": ", create or select a Google Cloud project.",
+  "，创建或选择项目。": ", create or select a project.",
+  "，否则测试授权通常 7 天后过期。": ", otherwise test authorization usually expires after 7 days.",
+  "，否则测试授权通常 7 天后过期。发布按钮灰色时，先在 Branding / 品牌填主页和隐私政策 URL。": ", otherwise test authorization usually expires after 7 days. If the Publish button is gray, first fill in the homepage and privacy policy URLs under Branding.",
+  "，复制 Client ID 和 Client Secret。": ", copy the Client ID and Client Secret.",
+  "，搜索": ", search for",
+  "，点击": ", click",
+  "，端口": ", port",
+  "，类型选": ", choose type",
+  "，选择 SOCKS v5，勾选“使用 SOCKS v5 时代理 DNS”；把": ", select SOCKS v5, enable “Proxy DNS when using SOCKS v5”; add",
+  "；填写应用名、支持邮箱；Audience 选": "; fill in the app name and support email; choose Audience",
+  "；填写联系信息并创建。": "; fill in contact info and create.",
+  "；程序直接执行该文件，不会复制到运行时目录。手动配置的 rclone 路径由你保证来源可信。": "; the program executes that file directly and does not copy it to the runtime directory. You are responsible for the trustworthiness of a manually configured rclone path.",
+  "；账号库未解锁时也可以修改。": "; these can also be changed while the vault is locked.",
+  "socks5://127.0.0.1:8090；留空表示直连": "socks5://127.0.0.1:8090; leave empty for direct connection",
+  "与 Client ID 同时填写": "Fill together with Client ID",
+  "例如：个人、工作": "e.g. Personal, Work",
+  "例如：个人、工作、备份": "e.g. Personal, Work, Backup",
+  "例如：备份": "e.g. Backup",
+  "再次输入密码": "Enter password again",
+  "留空使用 go-drive-user/mount": "Leave empty to use go-drive-user/mount",
+  "留空使用全局或 rclone 内置 Client ID": "Leave empty to use global or rclone built-in Client ID",
+  "留空保持当前已保存 Secret": "Leave empty to keep the saved Secret",
+  "留空保持当前设置": "Leave empty to keep current settings",
+  "留空自动扫描": "Leave empty to auto-scan",
+  "留空表示云盘根目录": "Leave empty for Drive root",
+  "输入密码": "Enter password",
+  "输入账号库密码": "Enter vault password",
+  "根目录": "Root",
+  "上传中": "Uploading",
+  "下载中": "Downloading",
+  "下载中…": "Downloading…",
+  "准备中": "Preparing",
+  "已保存": "Saved",
+  "仅本次": "This session",
+  "内置 Client ID": "Built-in Client ID",
+  "自定义 Client ID": "Custom Client ID",
+  "Secret 已加密保存": "Secret encrypted",
+  "Secret 仅内存": "Secret in memory",
+  "Secret 未保存": "Secret not saved",
+  "内置（无 Secret）": "Built-in (no Secret)",
+  "内置 Client ID（无 Secret）": "Built-in Client ID (no Secret)",
+  "内置 Client ID 无 Secret": "Built-in Client ID has no Secret",
+  "已加密保存": "Encrypted",
+  "已加密保存在账号库": "Encrypted in vault",
+  "未保存": "Not saved",
+  "仅保存在本次内存": "In memory for this session",
+  "未挂载": "Not mounted",
+  "挂载中": "Mounting",
+  "已挂载": "Mounted",
+  "断开中": "Disconnecting",
+  "未连接": "Not connected",
+  "已连接": "Connected",
+  "直连": "Direct",
+  "SOCKS5 已连通": "SOCKS5 connected",
+  "SOCKS5 未连通": "SOCKS5 unavailable",
+  "账号库已解锁": "Vault unlocked",
+  "账号库已锁定": "Vault locked",
+  "未设置账号库": "No vault",
+  "未设置加密账号库": "No encrypted vault",
+  "已退出": "Exited",
+  "面板已关闭": "Panel closed",
+  "连接已断开，临时数据已清理。": "Disconnected; temporary data cleaned up.",
+  "临时挂载和上传已停止，加密账号库保留。": "Temporary mounts and uploads stopped; encrypted vault kept.",
+  "已中断": "Interrupted",
+  "可恢复": "Resumable",
+  "等待网络": "Waiting for network",
+  "等待授权": "Waiting for authorization",
+  "校验 MD5": "Verifying MD5",
+  "校验本地 MD5": "Verifying local MD5",
+  "创建上传会话": "Creating upload session",
+  "解析云盘目录": "Resolving cloud directory",
+  "正在中断": "Interrupting",
+  "正在取消": "Canceling",
+  "取消中": "Canceling",
+  "完成中": "Finalizing",
+  "重试中": "Retrying",
+  "已暂停": "Paused",
+  "已取消": "Canceled",
+  "已完成": "Completed",
+  "失败": "Failed",
+  "已删除": "Deleted",
+  "已重命名": "Renamed",
+  "已创建目录": "Directory created",
+  "已复制": "Copied",
+  "已打开下载目录": "Download directory opened",
+  "已删除下载任务记录": "Download task record removed",
+  "已取消下载": "Download canceled",
+  "已暂停下载": "Download paused",
+  "已请求继续下载": "Download resume requested",
+  "已开始下载到本地": "Download started",
+  "已开始上传": "Upload started",
+  "已请求继续上传": "Upload resume requested",
+  "已暂停，断点已保存": "Paused; resumable state saved",
+  "账号库已解锁。": "Vault unlocked.",
+  "账号库已锁定。": "Vault locked.",
+  "尚未设置全局 Client": "No global Client set",
+  "当前未设置全局 Client；新账号会使用 rclone 内置 Client ID。": "No global Client set; new accounts use rclone's built-in Client ID.",
+  "当前全局 Client ID：": "Current global Client ID: ",
+  "当前 Client ID：": "Current Client ID: ",
+  "账号不存在": "Account not found",
+  "账号名称不能为空": "Account name cannot be empty",
+  "账号名称已保存": "Account name saved",
+  "请输入新名称": "Enter a new name",
+  "请输入目录名称": "Enter a directory name",
+  "请输入账号库密码": "Enter the vault password",
+  "请设置账号库密码": "Set a vault password",
+  "请填写账号名称": "Enter an account name",
+  "请先选择账号": "Select an account first",
+  "请先添加账号": "Add an account first",
+  "请先解锁账号库": "Unlock the vault first",
+  "请先完成或取消当前操作": "Finish or cancel the current operation first",
+  "请先完成或取消当前授权": "Finish or cancel the current authorization first",
+  "请先断开该账号再编辑": "Disconnect the account before editing",
+  "请选择账号": "Select an account",
+  "请选择要重命名的文件": "Select a file to rename",
+  "请选择或填写本地文件路径": "Select or enter a local file path",
+  "目录已变化，请刷新后重试": "The directory changed; refresh and try again",
+  "扫描失败：": "Scan failed: ",
+  "下载失败：": "Download failed: ",
+  "保存失败：": "Save failed: ",
+  "操作失败": "Operation failed",
+  "连接 Google Drive": "Connect Google Drive",
+  "连接 Google Drive 失败": "Failed to connect to Google Drive",
+  "版本未知": "Unknown version",
+  "用户目录": "User directory",
+  "没有扫描到 rclone": "No rclone found",
+  "没有扫描到 rclone。你可以手动填写路径，或点击“自动下载最新 rclone”。": "No rclone found. Enter a path manually or click “Download latest rclone”.",
+  "已扫描到 rclone，点击保存后立即生效": "rclone found; save to apply",
+  "正在扫描 rclone…": "Scanning for rclone…",
+  "正在通过当前代理下载最新 rclone，并校验 SHA-256…": "Downloading the latest rclone through the current proxy and verifying SHA-256…",
+  "系统配置已保存。": "System settings saved.",
+  "当前目录为空。": "This directory is empty.",
+  "未发现 PC 目录。Google Drive API 不直接提供 Computers 列表，只能通过孤立目录识别。": "No PC directory found. The Google Drive API does not provide a direct Computers list; only orphaned directories can be detected.",
+  "Google Drive API 暂无直接的 Computers 列表接口。": "Google Drive API has no direct Computers list endpoint.",
+  "删除任务": "Delete task",
+  "删除下载任务": "Delete download task",
+  "永久删除": "Delete permanently",
+  "永久删除云端文件": "Permanently delete cloud file",
+  "复制": "Copy",
+  "下载": "Download",
+  "改名": "Rename",
+  "删除": "Delete",
+  "断开": "Disconnect",
+  "继续": "Resume",
+  "暂停": "Pause",
+  "重试": "Retry",
+  "编辑": "Edit",
+  "凭据": "Credentials",
+  "保存": "Save",
+  "清除": "Clear",
+  "退出": "Exit"
+};
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const titles = {
+    locked: '账号库已锁定',
+    idle: '未连接',
+    auth: '等待授权',
+    save_prompt: '授权成功',
+    mounting: '正在挂载',
+    mounted: '已连接',
+    error: '操作失败',
+    stopping: '正在断开'
+  };
+  const dots = { locked: 'idle', idle: 'idle', auth: 'busy', save_prompt: 'busy', mounting: 'busy', mounted: 'ok', error: 'err', stopping: 'busy' };
+  const phaseLabels = {
+    starting: '准备中',
+    connecting: '连接 Google Drive',
+    resolving: '解析云盘目录',
+    creating_session: '创建上传会话',
+    uploading: '上传中',
+    paused: '已暂停',
+    waiting_network: '等待网络',
+    retrying: '重试中',
+    hashing: '校验本地 MD5',
+    downloading: '下载中',
+    verifying: '校验 MD5',
+    finalizing: '移动到目标位置',
+    resumable: '可恢复',
+    interrupted: '已中断',
+    done: '完成',
+    error: '失败',
+    canceled: '已取消',
+    canceling: '正在取消',
+    interrupting: '正在中断'
+  };
+  const uploadPausablePhases = ['starting', 'connecting', 'resolving', 'creating_session', 'uploading', 'waiting_network', 'retrying'];
+  const downloadPausablePhases = ['starting', 'connecting', 'downloading', 'waiting_network', 'retrying'];
+  function uploadPhasePausable(phase) { return uploadPausablePhases.includes(phase); }
+  function uploadPhaseCancelable(phase) { return phase !== 'finalizing' && phase !== 'canceling'; }
+  function downloadPhasePausable(phase) { return downloadPausablePhases.includes(phase); }
+  function downloadPhaseCancelable(phase) { return phase !== 'verifying' && phase !== 'finalizing' && phase !== 'canceling'; }
+
+  const mountLabels = {
+    idle: ['未挂载', ''],
+    mounting: ['挂载中', 'busy'],
+    mounted: ['已挂载', 'ok'],
+    error: ['错误', 'err'],
+    stopping: ['断开中', 'busy']
+  };
+  const changeLabels = { added: '新增', deleted: '删除', moved: '移动', modified: '修改' };
+
+  let current = { state: 'locked' };
+  let activeTab = 'accounts';
+  let activeCloudTab = 'browse';
+  let activeSettingsTab = 'vault';
+  let modalSection = '';
+  let confirmResolve = null;
+  let promptResolve = null;
+  const pendingActions = new Set();
+  let pollTimer = 0;
+
+  const LANG_KEY = 'gdrive-lang';
+  const I18N_PATTERNS_EN = [
+    [/^共 (\d+) 项$/, '$1 items'],
+    [/^共 (\d+) 项（还有更多）$/, '$1 items (more)'],
+    [/^共 (\d+) 项；通过孤立目录识别，可能不完整$/, '$1 items; identified via orphaned directories, may be incomplete'],
+    [/^共 (\d+) 项（还有更多）；通过孤立目录识别，可能不完整$/, '$1 items (more); identified via orphaned directories, may be incomplete'],
+    [/^(\d+) 个上传中 · (.+)$/, '$1 uploading · $2'],
+    [/^(\d+) 个可恢复$/, '$1 resumable'],
+    [/^(\d+) 个账号已挂载 · (\d+) 个文件正在上传$/, '$1 accounts mounted · $2 files uploading'],
+    [/^任务 (.+) · 分块 (.+) · 最近活动 (.+)$/, 'Task $1 · chunk $2 · last activity $3'],
+    [/^已重试 (\d+) 次$/, 'Retried $1 times'],
+    [/^最近错误：(.+)$/, 'Last error: $1'],
+    [/^已下载 (.+) 到 (.+)，并立即生效。$/, 'Downloaded $1 to $2; effective immediately.'],
+    [/^系统配置已保存并立即生效：(.+)。$/, 'Settings saved and applied immediately: $1.'],
+    [/^系统配置已保存。已立即生效：(.+)；重启后生效：(.+)。$/, 'Settings saved. Applied immediately: $1; requires restart: $2.'],
+    [/^系统配置已保存；重启后生效：(.+)。$/, 'Settings saved; requires restart: $1.'],
+    [/^系统配置已保存并立即生效，但代理检测失败: (.+)$/, 'Settings saved and applied immediately, but proxy check failed: $1'],
+    [/^已找到 (\d+) 个 rclone，已填入第一个；点击“保存系统配置”后立即生效。$/, 'Found $1 rclone; filled the first one. Click “Save system settings” to apply.'],
+    [/^连接 Google Drive 失败: (.+)$/, 'Failed to connect to Google Drive: $1'],
+    [/^读取云端目录失败: (.+)$/, 'Failed to read cloud directory: $1'],
+    [/^读取 PC 目录失败: (.+)$/, 'Failed to read PC directory: $1'],
+    [/^下载失败: (.+)$/, 'Download failed: $1'],
+    [/^保存失败: (.+)$/, 'Save failed: $1'],
+    [/^操作失败: (.+)$/, 'Operation failed: $1'],
+    [/^无法打开下载目录: (.+)$/, 'Cannot open download directory: $1'],
+    [/^文件大小：(.+)$/, 'File size: $1'],
+  ];
+
+  const I18N_HTML_EN = {
+    'env.rules': '<strong>Effective rules:</strong> Proxy, rclone path, mount root, upload/download concurrency and thumbnail toggle take effect immediately after saving; existing mounts keep their current connection and rclone process, and use the new settings after remounting. Only a listen-address change requires a panel restart.',
+    'security.listen': 'By default the panel listens only on <code>127.0.0.1</code> (default port 8099) and is not exposed to the LAN. You can change the port in Settings, but the host must remain <code>127.0.0.1</code>.',
+    'security.rclone': '“Download latest rclone” downloads the archive from GitHub Releases and verifies it with the official <code>SHA256SUMS</code> before saving it to <code>go-drive-user/bin/rclone</code>. The program executes that file directly and does not copy it to the runtime directory. You are responsible for the trustworthiness of a manually configured rclone path.',
+    'security.temp': 'Each account\'s temporary config, OAuth token and VFS cache are stored in <code>go-drive-user/runtime</code> with <code>0700</code> permissions; normal exit, Ctrl-C and SIGTERM clean it up. Closing the browser or terminal does not exit the panel.',
+    'security.mount': 'Each mount uses its own local rclone RC port and random password, listening only on <code>127.0.0.1</code>.',
+  };
+
+  // Add a language by registering its dictionary/pattern/HTML packs here and
+  // adding the matching option to #lang-select.
+  const I18N_PACKS = {
+    en: Object.assign({}, I18N_EN, { 'tab.mounts': 'Mounts', 'tab.uploads': 'Uploads' }),
+  };
+  const I18N_PATTERNS_PACKS = { en: I18N_PATTERNS_EN };
+  const I18N_HTML_PACKS = { en: I18N_HTML_EN };
+
+  let lang = localStorage.getItem(LANG_KEY) || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  if (lang !== 'zh' && !I18N_PACKS[lang]) lang = 'en';
+
+  function translate(text) {
+    const dict = I18N_PACKS[lang];
+    if (!dict) return text;
+    if (Object.prototype.hasOwnProperty.call(dict, text)) return dict[text];
+    const patterns = I18N_PATTERNS_PACKS[lang] || [];
+    for (const [re, repl] of patterns) {
+      if (re.test(text)) return text.replace(re, repl);
+    }
+    return text;
+  }
+
+  function applyI18n(root = document.body) {
+    const dict = I18N_PACKS[lang];
+    if (!dict) return;
+    const htmlPack = I18N_HTML_PACKS[lang] || {};
+    root.querySelectorAll('[data-i18n-html]').forEach((el) => {
+      const key = el.dataset.i18nHtml;
+      if (htmlPack[key] && el._lastI18nHtml !== key) {
+        el.innerHTML = htmlPack[key];
+        el._lastI18nHtml = key;
+      }
+    });
+    root.querySelectorAll('[data-i18n]').forEach((el) => {
+      const value = dict[el.dataset.i18n];
+      if (value && el.textContent !== value) el.textContent = value;
+    });
+    const skip = 'script, style, textarea, select, [data-i18n-skip], .account-name, .path, .drive-name, .mono, .md5-chip, #logs';
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent || parent.closest(skip)) return NodeFilter.FILTER_REJECT;
+        return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const raw = node.nodeValue;
+      const trimmed = raw.trim();
+      const translated = translate(trimmed);
+      if (translated !== trimmed) node.nodeValue = raw.replace(trimmed, translated);
+    }
+    root.querySelectorAll('[placeholder],[title],[aria-label]').forEach((el) => {
+      if (el.closest(skip)) return;
+      for (const attr of ['placeholder', 'title', 'aria-label']) {
+        const value = el.getAttribute(attr);
+        if (!value) continue;
+        const trimmed = value.trim();
+        const translated = translate(trimmed);
+        if (translated !== trimmed) el.setAttribute(attr, value.replace(trimmed, translated));
+      }
+    });
+  }
+
+  let stopped = false;
+  let editTarget = '';
+  let lastUploadAccountsKey = null;
+  let lastDriveAccountsKey = null;
+  let lastGlobalKey = null;
+  let lastSystemKey = null;
+  let globalSecretRevealed = false;
+  let driveAccount = '';
+  let driveFolderID = '';
+  let drivePath = [];
+  let driveFiles = [];
+  let driveNextPageToken = '';
+  let driveLoading = false;
+  let driveLoadedAccount = '';
+  let driveFailedAccount = '';
+  let thumbPreview = null;
+  const COMPUTERS_FOLDER_ID = '__computers__';
+  let driveRenameTarget = '';
+
+  try {
+    const saved = sessionStorage.getItem('gdrive-panel-tab');
+    if (saved && ['accounts', 'mounts', 'uploads', 'cloud', 'settings', 'logs'].includes(saved)) activeTab = saved;
+  } catch (_) {}
+
+  function esc(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function setText(id, text) {
+    const el = $(id);
+    if (!el) return;
+    const value = translate(text === null || text === undefined ? '' : String(text));
+    if (el.textContent !== value) el.textContent = value;
+  }
+
+  function setHTML(el, html) {
+    if (!el) return;
+    if (el._lastHTML === html) return;
+    el.innerHTML = html;
+    el._lastHTML = html;
+  }
+
+  function show(id, visible) {
+    const el = $(id);
+    if (el) el.classList.toggle('hidden', !visible);
+  }
+
+  function setNotice(id, text, kind = 'info') {
+    const el = $(id);
+    if (!el) return;
+    el.className = 'notice ' + (text ? kind : '');
+    el.textContent = translate(text || '');
+  }
+
+  function toastKind(msg) {
+    if (/失败|错误|无法|不可|没有|未找到|超时|拒绝|不合法/.test(msg)) return 'err';
+    if (/已|成功|完成|生效/.test(msg)) return 'ok';
+    return 'info';
+  }
+
+  function toast(msg, kind) {
+    let stack = document.querySelector('.toast-stack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.className = 'toast-stack';
+      stack.setAttribute('aria-live', 'polite');
+      document.body.appendChild(stack);
+    }
+    const el = document.createElement('div');
+    kind = kind || toastKind(msg);
+    el.className = 'toast ' + kind;
+    el.textContent = translate(msg);
+    stack.appendChild(el);
+    while (stack.children.length > 4) stack.firstElementChild.remove();
+    setTimeout(() => el.remove(), kind === 'err' ? 6000 : 3800);
+  }
+
+  function humanSize(n) {
+    if (n === null || n === undefined || n < 0) return '—';
+    if (n < 1024) return n + ' B';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+    let v = n, i = 0;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return v.toFixed(v >= 100 ? 0 : 1) + ' ' + units[i];
+  }
+
+  function clampPercent(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.min(100, n));
+  }
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options));
+    if (res.status === 204) return null;
+    const text = await res.text();
+    let data = null;
+    if (text) {
+      try { data = JSON.parse(text); } catch (_) {}
+    }
+    if (!res.ok) {
+      const msg = (data && (data.error || data.message)) || text || ('HTTP ' + res.status);
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  function postJSON(path, payload) {
+    return api(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {})
+    });
+  }
+
+  function quotaSignal(s) {
+    const uploads = (s.accounts || []).flatMap((a) => [...(a.uploads || []), ...(a.resumables || [])]);
+    if (uploads.some((u) => u.quota_exceeded)) return true;
+    const text = (s.message || '') + '\n' + uploads.map((u) => (u.error || '') + '\n' + (u.message || '')).join('\n');
+    return /quota exceeded|ratelimitexceeded|project_number:202264815644|drive\.googleapis\.com.*quota/i.test(text);
+  }
+
+  function mountBadge(state) {
+    const item = mountLabels[state] || [state, ''];
+    return '<span class="badge ' + item[1] + '">' + esc(item[0]) + '</span>';
+  }
+
+  function phaseBadge(phase) {
+    let cls = '';
+    if (phase === 'done') cls = 'ok';
+    else if (phase === 'error') cls = 'err';
+    else if (phase === 'canceled' || phase === 'paused' || phase === 'waiting_network' || phase === 'resumable' || phase === 'interrupted') cls = 'warn';
+    else if (phase === 'uploading' || phase === 'hashing' || phase === 'finalizing' || phase === 'resolving' || phase === 'starting' || phase === 'canceling' || phase === 'connecting' || phase === 'creating_session' || phase === 'retrying' || phase === 'downloading' || phase === 'verifying' || phase === 'interrupting') cls = 'busy';
+    return '<span class="badge ' + cls + '">' + esc(phaseLabels[phase] || phase || '—') + '</span>';
+  }
+
+  function actionButton(action, id, label, kind, disabled) {
+    return '<button class="btn ' + kind + ' small" data-action="' + action + '" data-id="' + esc(id) + '"' +
+      (disabled ? ' disabled' : '') + '>' + esc(label) + '</button>';
+  }
+
+  function progressBar(percent) {
+    const pct = clampPercent(percent);
+    return '<div class="progress"><span style="width:' + pct.toFixed(1) + '%"></span></div>';
+  }
+
+  function fileName(path) {
+    if (!path) return '—';
+    const parts = String(path).split(/[\\/]/);
+    return parts[parts.length - 1] || path;
+  }
+
+  function render(s) {
+    current = s;
+    const st = s.state || 'idle';
+    setText('state-title', titles[st] || st);
+    setText('state-msg', s.message || '');
+    $('dot').className = 'dot ' + (dots[st] || 'idle');
+
+    const vaultBadge = $('vault-badge');
+    if (!s.vault_exists) {
+      setText('vault-badge', '未设置账号库');
+      vaultBadge.className = 'badge';
+    } else if (s.vault_unlocked) {
+      setText('vault-badge', '账号库已解锁');
+      vaultBadge.className = 'badge ok';
+    } else {
+      setText('vault-badge', '账号库已锁定');
+      vaultBadge.className = 'badge warn';
+    }
+    const proxyBadge = $('proxy-badge');
+    setText('proxy-badge', s.proxy_ok ? 'SOCKS5 已连通' : 'SOCKS5 未连通');
+    proxyBadge.className = 'badge ' + (s.proxy_ok ? 'ok' : 'err');
+    setText('proxy-text', s.proxy || 'socks5://127.0.0.1:8090');
+
+    show('locked-panel', st === 'locked');
+    show('tabs', true);
+    show('tab-content', true);
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.disabled = st === 'locked' && !['settings', 'logs'].includes(btn.dataset.tab);
+    });
+    document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
+      btn.disabled = st === 'locked' && ['vault', 'global'].includes(btn.dataset.settingsTab);
+    });
+    if (st === 'locked') {
+      if (!['settings', 'logs'].includes(activeTab)) switchTab('settings');
+      if (!['env', 'guide', 'security'].includes(activeSettingsTab)) switchSubTab('settings', 'env');
+    }
+    show('auth-panel', st === 'auth');
+    show('save-panel', st === 'save_prompt');
+    show('quota-panel', quotaSignal(s));
+    const blocked = st === 'auth' || st === 'save_prompt' || st === 'mounting' || st === 'stopping' || st === 'locked';
+    ['btn-open-add', 'btn-add-account', 'btn-open-upload', 'btn-start-upload', 'btn-open-global', 'btn-save-global'].forEach((id) => {
+      const btn = $(id);
+      if (btn) btn.disabled = blocked;
+    });
+    document.querySelectorAll('[data-action="mount-all"], [data-action="disconnect-all"]').forEach((btn) => { btn.disabled = blocked; });
+
+    if (st === 'auth') {
+      const link = $('auth-link');
+      if (s.auth_url && /^http:\/\/(127\.0\.0\.1|localhost):\d+\/auth\?/.test(s.auth_url)) {
+        link.href = s.auth_url;
+        link.classList.remove('disabled');
+        link.removeAttribute('aria-disabled');
+      } else {
+        link.href = '#';
+        link.classList.add('disabled');
+        link.setAttribute('aria-disabled', 'true');
+      }
+    }
+
+    if (st === 'save_prompt') {
+      setText('save-label', s.pending_label || '—');
+      const hasVault = !!s.vault_exists && !!s.vault_unlocked;
+      show('save-password-area', !hasVault);
+    }
+
+    renderAccounts(s);
+    renderMounts(s);
+    renderUploads(s);
+    updateDriveSelect(s);
+    renderDrive(s);
+    renderDownloads(s);
+    renderCloud(s);
+    renderSettings(s);
+    renderLogs(s);
+    updateUploadSelect(s);
+    updateQuotaButtons(s);
+
+    if (editTarget) {
+      const editAccount = (s.accounts || []).find((a) => a.id === editTarget);
+      if (!editAccount || (editAccount.mount_state || 'idle') !== 'idle') closeEdit();
+    }
+    if (st === 'auth' || st === 'save_prompt' || st === 'mounting' || st === 'stopping' || st === 'locked') {
+      closeModal();
+    }
+    applyI18n(document.body);
+  }
+
+  function renderAccounts(s) {
+    const body = $('accounts-body');
+    const accounts = s.accounts || [];
+    if (!accounts.length) {
+      setHTML(body, '<tr><td colspan="6" class="empty">还没有 Google 账号，请在下方“添加 Google 账号”里添加。</td></tr>');
+      return;
+    }
+    const accountBlocked = ['auth', 'save_prompt', 'mounting', 'stopping', 'locked'].includes(current.state);
+    const cancelBlocked = ['auth', 'save_prompt', 'stopping', 'locked'].includes(current.state);
+    setHTML(body, accounts.map((a) => {
+      const ms = a.mount_state || 'idle';
+      const uploads = a.uploads || [];
+      const resumables = a.resumables || [];
+      const activeUploads = uploads.filter((u) => u.active);
+      let uploadCell = '<span class="muted">—</span>';
+      if (activeUploads.length) {
+        const first = activeUploads[0];
+        uploadCell = progressBar(first.percent) +
+          '<div class="progress-meta"><span>' + activeUploads.length + ' 个上传中 · ' + esc(phaseLabels[first.phase] || first.phase || '—') + '</span>' +
+          '<span>' + clampPercent(first.percent).toFixed(0) + '%</span></div>';
+      } else if (resumables.length) {
+        const first = resumables[0];
+        uploadCell = progressBar(first.percent) +
+          '<div class="progress-meta"><span>' + resumables.length + ' 个可恢复</span>' +
+          '<span>' + clampPercent(first.percent).toFixed(0) + '%</span></div>';
+      } else if (uploads.length) {
+        const last = uploads[uploads.length - 1];
+        uploadCell = progressBar(last.percent) +
+          '<div class="progress-meta"><span>' + esc(phaseLabels[last.phase] || last.phase || '—') + '</span>' +
+          '<span>' + esc(last.message || '') + '</span></div>';
+      }
+      const persist = '<span class="badge ' + (a.persistent ? 'ok' : '') + '">' + (a.persistent ? '已保存' : '仅本次') + '</span>';
+      const secretText = a.uses_builtin ? '内置（无 Secret）' : (a.has_secret ? (a.persistent ? 'Secret 已加密保存' : 'Secret 仅内存') : 'Secret 未保存');
+      const client = '<span class="badge ' + (a.uses_builtin ? 'warn' : 'ok') + '">' + (a.uses_builtin ? '内置 Client ID' : '自定义 Client ID') + '</span>' +
+        '<span class="badge ' + (a.has_secret ? 'ok' : 'warn') + '">' + secretText + '</span>';
+      const busyUpload = activeUploads.length > 0;
+      const downloadActive = (s.downloads || []).some((d) => d.account_id === a.id && d.active);
+      const actions = [];
+      if (ms === 'mounted') {
+        actions.push(actionButton('open', a.id, '打开', 'secondary', accountBlocked));
+        actions.push(actionButton('unmount', a.id, '断开', 'danger', accountBlocked));
+      } else if (ms === 'mounting') {
+        actions.push(actionButton('unmount', a.id, '取消', 'danger', cancelBlocked));
+      } else if (ms === 'stopping') {
+        actions.push(actionButton('unmount', a.id, '断开中', 'secondary', true));
+      } else if (ms === 'error') {
+        actions.push(actionButton('unmount', a.id, '清除', 'secondary', accountBlocked));
+        actions.push(actionButton('mount', a.id, '重试', 'primary', accountBlocked));
+      } else {
+        actions.push(actionButton('mount', a.id, '挂载', 'primary', accountBlocked));
+      }
+      actions.push(actionButton('credentials', a.id, '凭据', 'secondary', accountBlocked));
+      actions.push(actionButton('edit', a.id, '编辑', 'secondary', accountBlocked || ms !== 'idle' || busyUpload || downloadActive));
+      actions.push(actionButton('delete', a.id, '删除', 'danger', accountBlocked || ms !== 'idle' || busyUpload || downloadActive));
+      const message = a.mount_message ? '<span class="muted small">' + esc(a.mount_message) + '</span>' : '';
+      return '<tr>' +
+        '<td><div class="title-row"><span class="account-name" title="' + esc(a.label || a.id) + '">' + esc(a.label || a.id) + '</span>' + persist + '</div></td>' +
+        '<td><div class="mount-cell">' + mountBadge(ms) + message + '</div></td>' +
+        '<td><span class="path">' + esc(a.mount_path || '—') + '</span></td>' +
+        '<td class="upload-cell">' + uploadCell + '</td>' +
+        '<td><div class="badge-row">' + client + '</div></td>' +
+        '<td class="actions-col"><div class="row-actions">' + actions.join('') + '</div></td>' +
+        '</tr>';
+    }).join(''));
+  }
+
+  function renderMounts(s) {
+    const body = $('mounts-body');
+    const accounts = s.accounts || [];
+    if (!accounts.length) {
+      setHTML(body, '<tr><td colspan="6" class="empty">还没有账号。</td></tr>');
+    } else {
+      const accountBlocked = ['auth', 'save_prompt', 'mounting', 'stopping', 'locked'].includes(current.state);
+      const cancelBlocked = ['auth', 'save_prompt', 'stopping', 'locked'].includes(current.state);
+      setHTML(body, accounts.map((a) => {
+        const ms = a.mount_state || 'idle';
+        const act = a.activity;
+        let transfer = '<span class="muted">—</span>';
+        let speedEta = '<span class="muted">—</span>';
+        if (act && act.active && act.active.length) {
+          const t = act.active[0];
+          transfer = '<div class="cell-stack"><span class="account-name">' + esc(t.name) + '</span>' + progressBar(t.percent) + '<span class="muted small">' + clampPercent(t.percent).toFixed(1) + '%</span></div>';
+          speedEta = '<div class="cell-stack"><span>' + esc(t.speed || '—') + '</span><span class="muted small">ETA ' + esc(t.eta || '—') + '</span></div>';
+        } else if (ms === 'mounted') {
+          transfer = '<span class="badge">空闲</span>';
+          speedEta = '<span class="muted">—</span>';
+        }
+        const actions = [];
+        if (ms === 'mounted') {
+          actions.push(actionButton('open', a.id, '打开', 'secondary', accountBlocked));
+          actions.push(actionButton('unmount', a.id, '断开', 'danger', accountBlocked));
+        } else if (ms === 'mounting') {
+          actions.push(actionButton('unmount', a.id, '取消', 'danger', cancelBlocked));
+        } else if (ms === 'stopping') {
+          actions.push(actionButton('unmount', a.id, '断开中', 'secondary', true));
+        } else if (ms === 'error') {
+          actions.push(actionButton('unmount', a.id, '清除', 'secondary', accountBlocked));
+          actions.push(actionButton('mount', a.id, '重试', 'primary', accountBlocked));
+        } else {
+          actions.push(actionButton('mount', a.id, '挂载', 'primary', accountBlocked));
+        }
+        return '<tr>' +
+          '<td><div class="title-row"><span class="account-name" title="' + esc(a.label || a.id) + '">' + esc(a.label || a.id) + '</span></div></td>' +
+          '<td><span class="path">' + esc(a.mount_path || '—') + '</span></td>' +
+          '<td><div class="mount-cell">' + mountBadge(ms) + (a.mount_message ? '<span class="muted small" title="' + esc(a.mount_message) + '">' + esc(a.mount_message) + '</span>' : '') + '</div></td>' +
+          '<td>' + transfer + '</td>' +
+          '<td>' + speedEta + '</td>' +
+          '<td class="actions-col"><div class="row-actions">' + actions.join('') + '</div></td>' +
+          '</tr>';
+      }).join(''));
+    }
+
+    const activeRows = [];
+    const recentRows = [];
+    let mountedCount = 0;
+    let activeCount = 0;
+    for (const a of accounts) {
+      if (a.mount_state === 'mounted') mountedCount++;
+      const act = a.activity;
+      if (!act) continue;
+      for (const t of (act.active || [])) {
+        activeCount++;
+        activeRows.push('<tr>' +
+          '<td><span class="account-name">' + esc(a.label || a.id) + '</span></td>' +
+          '<td><span class="account-name">' + esc(t.name) + '</span></td>' +
+          '<td>' + progressBar(t.percent) + '<span class="muted small">' + clampPercent(t.percent).toFixed(1) + '%</span></td>' +
+          '<td>' + esc(humanSize(t.bytes) + ' / ' + humanSize(t.size)) + '</td>' +
+          '<td>' + esc(t.speed || '—') + '</td>' +
+          '<td>' + esc(t.eta || '—') + '</td>' +
+          '</tr>');
+      }
+      for (const ev of (act.recent || [])) {
+        recentRows.push('<tr>' +
+          '<td><span class="account-name">' + esc(a.label || a.id) + '</span></td>' +
+          '<td><span class="account-name">' + esc(ev.name) + '</span></td>' +
+          '<td>' + esc({ uploading: '上传中', done: '已完成', failed: '失败' }[ev.status] || ev.status || '—') + '</td>' +
+          '<td>' + esc(ev.started || '—') + '</td>' +
+          '<td>' + esc(ev.finished || '—') + '</td>' +
+          '<td>' + esc(ev.size ? humanSize(ev.size) : '—') + '</td>' +
+          '<td>' + esc(ev.duration || '—') + '</td>' +
+          '<td>' + esc(ev.avg_speed || '—') + '</td>' +
+          '</tr>');
+      }
+    }
+    setHTML($('mount-active-body'), activeRows.length ? activeRows.join('') :
+      '<tr><td colspan="6" class="empty">当前没有正在上传的文件。</td></tr>');
+    setHTML($('mount-recent-body'), recentRows.length ? recentRows.reverse().join('') :
+      '<tr><td colspan="8" class="empty">暂无最近上传。</td></tr>');
+    setText('mount-summary', mountedCount + ' 个账号已挂载 · ' + activeCount + ' 个文件正在上传');
+  }
+
+  function renderUploads(s) {
+    const body = $('uploads-body');
+    const rows = [];
+    for (const a of (s.accounts || [])) {
+      const items = [];
+      for (const u of (a.uploads || [])) items.push(u);
+      for (const u of (a.resumables || [])) items.push(u);
+      const actionBlocked = ['auth', 'save_prompt', 'stopping', 'locked'].includes(current.state);
+      for (const u of items) {
+        const active = !!u.active;
+        const paused = !!u.paused;
+        const resumable = !!u.resumable;
+        const cancelable = uploadPhaseCancelable(u.phase);
+        const md5 = (u.local_md5 || u.remote_md5)
+          ? '本地 ' + esc(u.local_md5 || '—') + '<br>云端 ' + esc(u.remote_md5 || '—')
+          : '<span class="muted">—</span>';
+        const actions = [];
+        if (active && !paused && uploadPhasePausable(u.phase)) actions.push(actionButton('pause-upload', u.job_id, '暂停', 'secondary', actionBlocked));
+        if (active && paused) actions.push(actionButton('resume-upload', u.job_id, '继续', 'primary', actionBlocked));
+        if (!active && resumable) actions.push(actionButton('resume-upload', u.job_id, '继续', 'primary', actionBlocked));
+        if (active || resumable) {
+          const cancelLabel = u.phase === 'canceling' ? '取消中' : (u.phase === 'finalizing' ? '完成中' : '取消');
+          actions.push(actionButton('cancel-upload', u.job_id, cancelLabel, 'danger', actionBlocked || !cancelable));
+        }
+        const detail = [];
+        if (u.message) detail.push(u.message);
+        if (u.retry_count) detail.push('已重试 ' + u.retry_count + ' 次');
+        if (u.phase === 'hashing' && u.hash_percent) detail.push('本地 MD5 ' + u.hash_percent.toFixed(0) + '%');
+        if (u.last_error && u.last_error !== u.message) detail.push('最近错误：' + u.last_error);
+        const note = detail.length ? '<div class="muted small">' + esc(detail.join(' · ')) + '</div>' : '';
+        const title = '任务 ' + (u.job_id || '—') + ' · 分块 ' + humanSize(u.chunk_size) + ' · 最近活动 ' + (u.last_activity || '—');
+        rows.push('<tr>' +
+          '<td><span class="account-name">' + esc(a.label || a.id) + '</span></td>' +
+          '<td><div class="cell-stack"><span class="account-name" title="' + esc(u.local_path || '') + '">' + esc(fileName(u.local_path)) + '</span><span class="muted small">→ ' + esc(u.remote_path || '—') + '</span></div></td>' +
+          '<td><div class="cell-stack" title="' + esc(title) + '">' + phaseBadge(u.phase) + note + '</div></td>' +
+          '<td>' + progressBar(u.percent) + '<div class="progress-meta"><span>' + clampPercent(u.percent).toFixed(1) + '%</span></div></td>' +
+          '<td>' + esc(humanSize(u.bytes) + ' / ' + humanSize(u.total)) + '</td>' +
+          '<td>' + esc(u.speed || '—') + '</td>' +
+          '<td>' + esc(u.eta || '—') + '</td>' +
+          '<td class="mono">' + md5 + '</td>' +
+          '<td class="actions-col"><div class="row-actions">' +
+            (actions.length ? actions.join('') : '<span class="muted small">—</span>') +
+          '</div></td>' +
+          '</tr>');
+      }
+    }
+    setHTML(body, rows.length ? rows.join('') :
+      '<tr><td colspan="9" class="empty">暂无上传任务。关闭面板后中断的上传会在这里显示为“可恢复”。</td></tr>');
+  }
+
+  function updateDriveSelect(s) {
+    const list = s.accounts || [];
+    const sel = $('drive-account');
+    const key = list.map((a) => a.id + ':' + (a.label || '')).join('|');
+    if (key !== lastDriveAccountsKey) {
+      lastDriveAccountsKey = key;
+      const previous = sel.value;
+      sel.replaceChildren();
+      if (!list.length) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = '暂无账号';
+        sel.appendChild(option);
+        sel.disabled = true;
+      } else {
+        sel.disabled = false;
+        for (const a of list) {
+          const option = document.createElement('option');
+          option.value = a.id;
+          option.textContent = a.label || a.id;
+          sel.appendChild(option);
+        }
+        if (list.some((a) => a.id === previous)) sel.value = previous;
+      }
+    }
+    if (!list.length) {
+      driveAccount = '';
+      drivePath = [];
+      driveFolderID = '';
+      driveFiles = [];
+      driveLoadedAccount = '';
+      driveFailedAccount = '';
+      driveLoading = false;
+      $('btn-drive-refresh').disabled = true;
+      $('btn-drive-mkdir').disabled = true;
+      show('btn-drive-more', false);
+      return;
+    }
+    if (!driveAccount || !list.some((a) => a.id === driveAccount)) {
+      driveAccount = list[0].id;
+      sel.value = driveAccount;
+      drivePath = [];
+      driveFolderID = '';
+      driveFiles = [];
+      driveLoadedAccount = '';
+      driveFailedAccount = '';
+      driveLoading = false;
+    } else if (sel.value !== driveAccount) {
+      sel.value = driveAccount;
+    }
+    $('btn-drive-refresh').disabled = false;
+    $('btn-drive-mkdir').disabled = false;
+    show('btn-drive-more', !!driveNextPageToken);
+    if (driveLoadedAccount !== driveAccount && driveFailedAccount !== driveAccount && !driveLoading) loadDrive('');
+  }
+
+  function renderDrive(s) {
+    const crumb = $('drive-breadcrumb');
+    const navDisabled = driveLoading ? ' disabled' : '';
+    let crumbHTML = '<button data-action="drive-nav" data-id=""' + navDisabled + '>根目录</button>';
+    for (const item of drivePath) {
+      crumbHTML += '<span class="sep">/</span><button data-action="drive-nav" data-id="' + esc(item.id) + '"' + navDisabled + ' data-i18n-skip>' + esc(item.name) + '</button>';
+    }
+    if (driveLoading) crumbHTML += '<span class="sep">·</span><span class="current">加载中…</span>';
+    setHTML(crumb, crumbHTML);
+    show('btn-drive-more', !!driveNextPageToken && !driveLoading);
+    const globalBusy = ['auth', 'save_prompt', 'stopping', 'locked'].includes(current.state);
+    const actionBlocked = driveLoading || globalBusy;
+    const isComputersRoot = driveFolderID === COMPUTERS_FOLDER_ID;
+    $('btn-drive-refresh').disabled = actionBlocked;
+    $('btn-drive-mkdir').disabled = actionBlocked || isComputersRoot;
+    $('btn-drive-more').disabled = actionBlocked;
+    $('drive-account').disabled = globalBusy || driveLoading;
+    $('drive-download-dir').disabled = globalBusy;
+
+    const body = $('drive-body');
+    if (!driveAccount) {
+      setHTML(body, '<tr><td colspan="6" class="empty">请先添加或解锁账号。</td></tr>');
+      setText('drive-note', '');
+      show('btn-drive-more', false);
+      return;
+    }
+    if (driveLoading) {
+      setHTML(body, '<tr><td colspan="6" class="empty"><span class="spinner"></span> 正在切换目录…</td></tr>');
+      setText('drive-note', '');
+      return;
+    }
+    if (!driveFiles.length) {
+      setHTML(body, '<tr><td colspan="6" class="empty">' +
+        (isComputersRoot ? '未发现 PC 目录。Google Drive API 不直接提供 Computers 列表，只能通过孤立目录识别。' : '当前目录为空。') +
+        '</td></tr>');
+      setText('drive-note', isComputersRoot ? 'Google Drive API 暂无直接的 Computers 列表接口。' : '');
+      return;
+    }
+    const rows = driveFiles.map((f) => {
+      const isFolder = !!f.is_folder;
+      const virtual = !!f.virtual;
+      const native = !!f.native_doc;
+      const shortcut = !!f.shortcut;
+      const kind = isFolder ? 'folder' : (native ? 'doc' : (shortcut ? 'shortcut' : 'file'));
+      const typeLabel = virtual ? 'PC' : (isFolder ? '目录' : (native ? '原生文档' : (shortcut ? '快捷方式' : '文件')));
+      const thumb = (current.show_thumbnails !== false) && f.thumbnail
+        ? '<img class="drive-thumb" loading="lazy" alt="" src="/api/drive/thumbnail?account_id=' + encodeURIComponent(driveAccount) + '&file_id=' + encodeURIComponent(f.id) + '" onerror="this.remove()">'
+        : '';
+      const size = isFolder ? '—' : humanSize(f.size);
+      const modified = f.modified_time ? esc(String(f.modified_time).replace('T', ' ').slice(0, 16)) : '—';
+      const md5 = f.md5
+        ? '<button class="md5-chip" data-action="copy-md5" data-id="' + esc(f.md5) + '" title="MD5: ' + esc(f.md5) + '（点击复制）">' + esc(f.md5) + '</button>'
+        : '<span class="muted">—</span>';
+      const actions = [];
+      if (isFolder) {
+        actions.push(actionButton('drive-open', f.id, '打开', 'secondary', actionBlocked));
+      } else {
+        actions.push(actionButton('drive-download', f.id, '下载', 'primary', actionBlocked || !f.downloadable));
+      }
+      if (!virtual) {
+        actions.push(actionButton('drive-rename', f.id, '改名', 'secondary', actionBlocked));
+        actions.push(actionButton('drive-delete', f.id, '删除', 'danger', actionBlocked));
+      }
+      return '<tr>' +
+        '<td><div class="drive-name-cell">' + thumb + '<span class="drive-name" title="' + esc(f.name || '') + '">' + esc(f.name || '—') + '</span></div></td>' +
+        '<td><span class="file-kind ' + kind + '">' + esc(typeLabel) + '</span></td>' +
+        '<td>' + esc(size) + '</td>' +
+        '<td>' + modified + '</td>' +
+        '<td>' + md5 + '</td>' +
+        '<td class="actions-col"><div class="row-actions">' + actions.join('') + '</div></td>' +
+        '</tr>';
+    });
+    setHTML(body, rows.join(''));
+    let note = '共 ' + driveFiles.length + ' 项';
+    if (driveNextPageToken) note += '（还有更多）';
+    if (isComputersRoot) note += '；通过孤立目录识别，可能不完整';
+    setText('drive-note', note);
+  }
+
+  function renderDownloads(s) {
+    const body = $('downloads-body');
+    const items = [...(s.downloads || []), ...(s.download_resumables || [])].sort((a, b) => {
+      const ak = String(a.started || a.updated || '');
+      const bk = String(b.started || b.updated || '');
+      if (ak !== bk) return ak.localeCompare(bk);
+      return String(a.job_id || '').localeCompare(String(b.job_id || ''));
+    });
+    if (!items.length) {
+      setHTML(body, '<tr><td colspan="8" class="empty">暂无下载任务。关闭面板后中断的下载会在这里显示为“可恢复”。</td></tr>');
+      return;
+    }
+    const actionBlocked = ['auth', 'save_prompt', 'stopping', 'locked'].includes(current.state);
+    $('btn-open-download-dir').disabled = actionBlocked;
+    const rows = items.map((d) => {
+      const active = !!d.active;
+      const paused = !!d.paused;
+      const resumable = !!d.resumable;
+      const cancelable = downloadPhaseCancelable(d.phase);
+      const actions = [];
+      if (active && !paused && downloadPhasePausable(d.phase)) actions.push(actionButton('download-pause', d.job_id, '暂停', 'secondary', actionBlocked));
+      if (active && paused) actions.push(actionButton('download-resume', d.job_id, '继续', 'primary', actionBlocked));
+      if (!active && resumable) actions.push(actionButton('download-resume', d.job_id, '继续', 'primary', actionBlocked));
+      if (active || resumable) {
+        const cancelLabel = d.phase === 'canceling' ? '取消中' : ((d.phase === 'verifying' || d.phase === 'finalizing') ? '完成中' : '取消');
+        actions.push(actionButton('download-cancel', d.job_id, cancelLabel, 'danger', actionBlocked || !cancelable));
+      }
+      if (!active && !resumable) {
+        actions.push(actionButton('download-remove', d.job_id, '删除任务', 'secondary', actionBlocked));
+      }
+      const detail = [];
+      if (d.message) detail.push(d.message);
+      if (d.retry_count) detail.push('已重试 ' + d.retry_count + ' 次');
+      if (d.last_error && d.last_error !== d.message) detail.push('最近错误：' + d.last_error);
+      return '<tr>' +
+        '<td><span class="account-name">' + esc(d.account_label || d.account_id) + '</span></td>' +
+        '<td><div class="cell-stack"><span class="account-name">' + esc(d.file_name || '—') + '</span>' +
+          (detail.length ? '<span class="muted small">' + esc(detail.join(' · ')) + '</span>' : '') +
+        '</div></td>' +
+        '<td><span class="path">' + esc(d.local_path || '—') + '</span></td>' +
+        '<td>' + phaseBadge(d.phase) + '</td>' +
+        '<td>' + progressBar(d.percent) + '<div class="progress-meta"><span>' + clampPercent(d.percent).toFixed(1) + '%</span><span>' + esc(humanSize(d.bytes) + ' / ' + humanSize(d.total)) + '</span></div></td>' +
+        '<td>' + esc(d.speed || '—') + '</td>' +
+        '<td>' + esc(d.eta || '—') + '</td>' +
+        '<td class="actions-col"><div class="row-actions">' + (actions.length ? actions.join('') : '<span class="muted small">—</span>') + '</div></td>' +
+        '</tr>';
+    });
+    setHTML(body, rows.join(''));
+  }
+
+  function hideThumbPreview() {
+    if (thumbPreview) {
+      thumbPreview.remove();
+      thumbPreview = null;
+    }
+  }
+
+  function showThumbPreview(img) {
+    hideThumbPreview();
+    const src = img.currentSrc || img.src;
+    if (!src) return;
+    const box = document.createElement('div');
+    box.className = 'thumb-preview';
+    const spinner = document.createElement('span');
+    spinner.className = 'spinner';
+    box.appendChild(spinner);
+    const big = document.createElement('img');
+    big.alt = '';
+    big.style.display = 'none';
+    const rect = img.getBoundingClientRect();
+    const place = () => {
+      const width = box.offsetWidth || 240;
+      const height = box.offsetHeight || 160;
+      let left = rect.right + 12;
+      if (left + width > window.innerWidth - 12) {
+        left = Math.max(12, rect.left - width - 12);
+      }
+      let top = rect.top;
+      if (top + height > window.innerHeight - 12) {
+        top = Math.max(12, window.innerHeight - height - 12);
+      }
+      box.style.left = left + 'px';
+      box.style.top = top + 'px';
+    };
+    big.onload = () => {
+      big.style.display = 'block';
+      spinner.remove();
+      place();
+    };
+    big.onerror = () => hideThumbPreview();
+    big.src = src;
+    box.appendChild(big);
+    document.body.appendChild(box);
+    thumbPreview = box;
+    place();
+  }
+
+  async function loadDrive(folderID, nextPath = null) {
+    if (!driveAccount || driveLoading) return;
+    hideThumbPreview();
+    const requestedAccount = driveAccount;
+    driveLoading = true;
+    renderDrive(current);
+    try {
+      const r = await postJSON('/api/drive/list', { account_id: requestedAccount, folder_id: folderID || '', page_token: '' });
+      if (requestedAccount !== driveAccount) return;
+      driveFiles = r.files || [];
+      driveFolderID = r.folder_id || '';
+      driveNextPageToken = r.next_page_token || '';
+      if (nextPath) drivePath = nextPath;
+      driveLoadedAccount = requestedAccount;
+      driveFailedAccount = '';
+    } catch (e) {
+      if (requestedAccount !== driveAccount) return;
+      driveFailedAccount = requestedAccount;
+      toast(e.message);
+    } finally {
+      if (requestedAccount === driveAccount) {
+        driveLoading = false;
+        renderDrive(current);
+      }
+    }
+  }
+
+  async function loadMoreDrive() {
+    if (!driveAccount || !driveNextPageToken || driveLoading) return;
+    const requestedAccount = driveAccount;
+    const requestedFolder = driveFolderID;
+    const token = driveNextPageToken;
+    driveLoading = true;
+    renderDrive(current);
+    try {
+      const r = await postJSON('/api/drive/list', { account_id: requestedAccount, folder_id: requestedFolder || '', page_token: token });
+      if (requestedAccount !== driveAccount || requestedFolder !== driveFolderID) return;
+      driveFiles = driveFiles.concat(r.files || []);
+      driveNextPageToken = r.next_page_token || '';
+    } catch (e) {
+      if (requestedAccount !== driveAccount || requestedFolder !== driveFolderID) return;
+      toast(e.message);
+    } finally {
+      if (requestedAccount === driveAccount && requestedFolder === driveFolderID) {
+        driveLoading = false;
+        renderDrive(current);
+      }
+    }
+  }
+
+  async function driveOpen(id) {
+    if (driveLoading) return;
+    const file = driveFiles.find((f) => f.id === id);
+    if (!file || !file.is_folder) {
+      toast('目录已变化，请刷新后重试');
+      return;
+    }
+    const nextPath = drivePath.concat({ id: file.id, name: file.name || '目录' });
+    await loadDrive(file.id, nextPath);
+  }
+
+  async function driveNav(id) {
+    if (driveLoading) return;
+    let nextPath = [];
+    if (id) {
+      const idx = drivePath.findIndex((p) => p.id === id);
+      if (idx < 0) {
+        toast('目录已变化，请刷新后重试');
+        return;
+      }
+      nextPath = drivePath.slice(0, idx + 1);
+    }
+    await loadDrive(id || '', nextPath);
+  }
+
+  function driveMkdir() {
+    if (!driveAccount) { toast('请先选择账号'); return; }
+    if (driveFolderID === COMPUTERS_FOLDER_ID) { toast('请先进入具体计算机目录，不能直接在“计算机”下新建目录'); return; }
+    $('drive-new-name').value = '';
+    openModal('modal-drive-mkdir', '新建目录', 'modal-actions-drive-mkdir');
+  }
+
+  async function confirmDriveMkdir() {
+    if (driveFolderID === COMPUTERS_FOLDER_ID) { toast('请先进入具体计算机目录，不能直接在“计算机”下新建目录'); return; }
+    const name = $('drive-new-name').value.trim();
+    if (!name) { toast('请输入目录名称'); return; }
+    const btn = $('btn-drive-mkdir-confirm');
+    btn.disabled = true;
+    try {
+      await postJSON('/api/drive/mkdir', { account_id: driveAccount, parent_id: driveFolderID, name });
+      toast('已创建目录');
+      closeModal();
+      await loadDrive(driveFolderID);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function driveRename(id) {
+    const file = driveFiles.find((f) => f.id === id);
+    if (!file) return;
+    if (file.virtual) { toast('“计算机”是虚拟目录，不能重命名'); return; }
+    driveRenameTarget = id;
+    setText('drive-rename-current', file.name || '—');
+    $('drive-rename-name').value = file.name || '';
+    openModal('modal-drive-rename', '重命名', 'modal-actions-drive-rename');
+  }
+
+  async function confirmDriveRename() {
+    const name = $('drive-rename-name').value.trim();
+    if (!driveRenameTarget) { toast('请选择要重命名的文件'); return; }
+    if (!name) { toast('请输入新名称'); return; }
+    const btn = $('btn-drive-rename-confirm');
+    btn.disabled = true;
+    try {
+      await postJSON('/api/drive/rename', { account_id: driveAccount, file_id: driveRenameTarget, name });
+      toast('已重命名');
+      closeModal();
+      await loadDrive(driveFolderID);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function driveDelete(id) {
+    const file = driveFiles.find((f) => f.id === id);
+    if (!file) return;
+    if (file.virtual) { toast('“计算机”是虚拟目录，不能删除'); return; }
+    if (!(await askConfirm('永久删除云端文件', '确定永久删除“' + (file.name || '') + '”？此操作不可撤销。', '永久删除', true))) return;
+    try {
+      await postJSON('/api/drive/delete', { account_id: driveAccount, file_id: id });
+      toast('已删除');
+      await loadDrive(driveFolderID);
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function downloadFile(id) {
+    if (!driveAccount) { toast('请先选择账号'); return; }
+    const dir = ($('drive-download-dir').value || '~/Downloads').trim();
+    try {
+      await postJSON('/api/drive/download', { account_id: driveAccount, file_id: id, local_dir: dir, overwrite: false });
+      toast('已开始下载到本地');
+      await refresh();
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function pauseDownload(id) {
+    try {
+      await postJSON('/api/drive/download/pause', { job_id: id });
+      toast('已暂停下载');
+      await refresh();
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function resumeDownload(id) {
+    try {
+      await postJSON('/api/drive/download/resume', { job_id: id });
+      toast('已请求继续下载');
+      await refresh();
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function cancelDownload(id) {
+    if (!(await askConfirm('取消下载', '取消下载并删除本地临时文件？已下载的临时进度会被清理。', '取消下载', true))) return;
+    try {
+      await postJSON('/api/drive/download/cancel', { job_id: id });
+      toast('已取消下载');
+      await refresh();
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function removeDownload(id) {
+    if (!(await askConfirm('删除下载任务', '只移除任务记录，不会删除已下载的文件。确定继续？', '删除任务', false))) return;
+    try {
+      await postJSON('/api/drive/download/remove', { job_id: id });
+      toast('已删除下载任务记录');
+      await refresh();
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function openDownloadDir() {
+    const dir = ($('drive-download-dir').value || '~/Downloads').trim();
+    try {
+      await postJSON('/api/drive/download/open', { path: dir });
+      toast('已打开下载目录');
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function showCredentials(id) {
+    try {
+      const r = await postJSON('/api/accounts/credentials', { account_id: id });
+      setText('credentials-label', (current.accounts || []).find((a) => a.id === id)?.label || id);
+      setText('credentials-client-id', r.builtin ? '内置 Client ID（无 Secret）' : (r.client_id || '—'));
+      setText('credentials-secret', r.builtin ? '内置 Client ID 无 Secret' : (r.client_secret || '未保存'));
+      openModal('modal-credentials', '账号凭据', 'modal-actions-credentials');
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function revealGlobalCredentials() {
+    if (globalSecretRevealed) {
+      globalSecretRevealed = false;
+      renderSettings(current);
+      return;
+    }
+    try {
+      const r = await postJSON('/api/settings/global-credentials', {});
+      globalSecretRevealed = true;
+      const text = r.builtin
+        ? '当前未设置全局 Client；新账号会使用 rclone 内置 Client ID。'
+        : 'Client ID：' + r.client_id + ' · Client Secret：' + (r.client_secret || '未保存');
+      setText('global-current', text);
+      setText('global-summary', text);
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  function renderCloud(s) {
+    const statusRows = [];
+    const changeRows = [];
+    for (const a of (s.accounts || [])) {
+      const sync = a.sync;
+      if (!sync) continue;
+      const state = sync.active ? '<span class="badge busy">监视中</span>' : '<span class="badge">未启动</span>';
+      statusRows.push('<tr>' +
+        '<td><span class="account-name">' + esc(a.label || a.id) + '</span></td>' +
+        '<td>' + state + '</td>' +
+        '<td>' + esc(sync.last_check || '—') + '</td>' +
+        '<td>' + esc(sync.error || '—') + '</td>' +
+        '</tr>');
+      for (const ev of (sync.changes || [])) {
+        const path = ev.type === 'moved'
+          ? esc(ev.old_path || '?') + ' → ' + esc(ev.path)
+          : esc(ev.path);
+        changeRows.push('<tr>' +
+          '<td><span class="account-name">' + esc(a.label || a.id) + '</span></td>' +
+          '<td>' + esc(changeLabels[ev.type] || ev.type) + '</td>' +
+          '<td>' + path + '</td>' +
+          '<td>' + esc(ev.size ? humanSize(ev.size) : '—') + '</td>' +
+          '<td>' + esc(ev.time || '—') + '</td>' +
+          '</tr>');
+      }
+    }
+    setHTML($('sync-status-body'), statusRows.length ? statusRows.join('') :
+      '<tr><td colspan="4" class="empty">挂载账号后开始监视云端变更。</td></tr>');
+    setHTML($('sync-changes-body'), changeRows.length ? changeRows.reverse().join('') :
+      '<tr><td colspan="5" class="empty">暂无云端变更。</td></tr>');
+  }
+
+  async function saveSystemConfig() {
+    const btn = $('btn-save-system');
+    btn.disabled = true;
+    try {
+      const r = await postJSON('/api/system/config', {
+        proxy: $('sys-proxy').value.trim(),
+        listen_addr: $('sys-listen').value.trim(),
+        rclone_path: $('sys-rclone').value.trim(),
+        mount_path: $('sys-mount').value.trim(),
+        upload_concurrency: Number($('sys-upload-concurrency').value || 3),
+        download_concurrency: Number($('sys-download-concurrency').value || 3),
+        show_thumbnails: $('sys-thumbnails').checked,
+      });
+      lastSystemKey = null;
+      const msg = (r && r.message) || '系统配置已保存。';
+      const kind = /失败|错误|不可/.test(msg) ? 'err' : (/重启/.test(msg) ? 'warn' : 'ok');
+      setNotice('sys-note', msg, kind);
+      toast(msg, kind);
+      await refresh();
+    } catch (e) {
+      setNotice('sys-note', '保存失败：' + e.message, 'err');
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function scanRclone() {
+    const btn = $('btn-scan-rclone');
+    btn.disabled = true;
+    setNotice('sys-note', '正在扫描 rclone…', 'info');
+    try {
+      const r = await postJSON('/api/system/scan-rclone', {});
+      const candidates = r.candidates || [];
+      if (!candidates.length) {
+        setText('sys-scan-result', '');
+        setNotice('sys-note', '没有扫描到 rclone。你可以手动填写路径，或点击“自动下载最新 rclone”。', 'warn');
+        toast('没有扫描到 rclone', 'warn');
+        return;
+      }
+      $('sys-rclone').value = candidates[0].path;
+      setText('sys-scan-result', candidates.map((c) => c.path + '（' + (c.version || '版本未知') + '）').join(' · '));
+      setNotice('sys-note', '已找到 ' + candidates.length + ' 个 rclone，已填入第一个；点击“保存系统配置”后立即生效。', 'ok');
+      toast('已扫描到 rclone，点击保存后立即生效', 'ok');
+    } catch (e) {
+      setNotice('sys-note', '扫描失败：' + e.message, 'err');
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function downloadRclone() {
+    const btn = $('btn-download-rclone');
+    const oldLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '下载中…';
+    setNotice('sys-note', '正在通过当前代理下载最新 rclone，并校验 SHA-256…', 'info');
+    try {
+      const r = await postJSON('/api/system/download-rclone', { proxy: $('sys-proxy').value.trim() });
+      $('sys-rclone').value = r.path || '';
+      lastSystemKey = null;
+      const msg = (r && r.message) || ('已下载 ' + (r.version || 'rclone') + ' 到 ' + (r.path || '用户目录') + '，并立即生效。');
+      setNotice('sys-note', msg, 'ok');
+      toast(msg, 'ok');
+      await refresh();
+    } catch (e) {
+      setNotice('sys-note', '下载失败：' + e.message, 'err');
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldLabel;
+    }
+  }
+
+  function renderSettings(s) {
+    const vault = !s.vault_exists ? '未设置加密账号库' : (s.vault_unlocked ? '账号库已解锁' : '账号库已锁定');
+    setText('vault-info', vault + '。保存的账号下次启动需要输入密码解锁。');
+    const anyMount = (s.accounts || []).some((a) => (a.mount_state || 'idle') !== 'idle');
+    const anyUpload = (s.accounts || []).some((a) => [...(a.uploads || []), ...(a.resumables || [])].some((u) => u.active || u.resumable));
+    const anyDownload = (s.downloads || []).some((d) => d.active) || (s.download_resumables || []).length > 0;
+    $('btn-settings-reset').disabled = anyMount || anyUpload || anyDownload || ['auth', 'save_prompt', 'locked'].includes(s.state);
+
+    const key = (s.global_client_id || '') + ':' + (s.global_client_secret_set ? '1' : '0') + ':' + (s.vault_exists ? '1' : '0');
+    if (key !== lastGlobalKey) {
+      lastGlobalKey = key;
+      globalSecretRevealed = false;
+      const idEl = $('global-client-id');
+      if (document.activeElement !== idEl) idEl.value = s.global_client_id || '';
+    }
+    show('global-password-area', !s.vault_exists);
+    $('btn-clear-global').disabled = !s.global_client_id;
+    setText('btn-reveal-global', globalSecretRevealed ? '隐藏 Client Secret' : '查看已保存 Client ID / Secret');
+    if (!globalSecretRevealed) {
+      const summary = s.global_client_id
+        ? '当前全局 Client ID：' + s.global_client_id + ' · Secret：' + (s.global_client_secret_set ? '已加密保存' : '未保存')
+        : '当前未设置全局 Client；新账号会使用 rclone 内置 Client ID。';
+      setText('global-current', summary);
+      setText('global-summary', summary);
+    }
+
+    const systemKey = [s.system_proxy || '', s.system_listen_addr || '', s.system_rclone_path || '', s.system_mount_path || '', s.system_upload_concurrency || '', s.system_download_concurrency || '', s.show_thumbnails ? '1' : '0'].join('|');
+    if (systemKey !== lastSystemKey) {
+      lastSystemKey = systemKey;
+      const fields = [
+        ['sys-proxy', s.system_proxy || ''],
+        ['sys-listen', s.system_listen_addr || '127.0.0.1:8099'],
+        ['sys-rclone', s.system_rclone_path || ''],
+        ['sys-mount', s.system_mount_path || ''],
+        ['sys-upload-concurrency', s.system_upload_concurrency || 3],
+        ['sys-download-concurrency', s.system_download_concurrency || 3],
+      ];
+      for (const [id, value] of fields) {
+        const el = $(id);
+        if (el && document.activeElement !== el) el.value = value;
+      }
+      const thumbEl = $('sys-thumbnails');
+      if (thumbEl && document.activeElement !== thumbEl) thumbEl.checked = s.show_thumbnails !== false;
+    }
+    setText('env-config', s.config_path || '—');
+    setText('env-user', s.user_dir || '—');
+    setText('env-mount-base', s.mount_base || '—');
+    setText('env-rclone', s.rclone_version || '—');
+    setText('env-proxy', s.system_proxy ? s.system_proxy : '直连');
+    setText('env-cache-free', s.cache_free || '—');
+    setText('env-home-free', s.home_free || '—');
+  }
+
+  function renderLogs(s) {
+    const logs = (s.logs && s.logs.length) ? s.logs.join('\n') : '暂无日志。';
+    setText('logs', logs);
+  }
+
+  function updateSelect(selectId, list, placeholder, lastKeyRef) {
+    const sel = $(selectId);
+    if (!sel) return;
+    const key = list.map((a) => a.id + ':' + (a.label || '')).join('|');
+    if (key === lastKeyRef.value) return;
+    lastKeyRef.value = key;
+    const previous = sel.value;
+    sel.replaceChildren();
+    if (!list.length) {
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = placeholder;
+      sel.appendChild(option);
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    for (const a of list) {
+      const option = document.createElement('option');
+      option.value = a.id;
+      option.textContent = a.label || a.id;
+      sel.appendChild(option);
+    }
+    if (list.some((a) => a.id === previous)) sel.value = previous;
+  }
+
+  const uploadKeyRef = { value: lastUploadAccountsKey };
+
+  function updateUploadSelect(s) {
+    const list = s.accounts || [];
+    updateSelect('upload-account', list, '暂无账号', uploadKeyRef);
+    const noAccount = !list.length;
+    const blocked = ['auth', 'save_prompt', 'mounting', 'stopping', 'locked'].includes(current.state);
+    $('btn-start-upload').disabled = noAccount || blocked;
+    $('btn-browse').disabled = noAccount || blocked;
+    $('btn-open-upload').disabled = noAccount || blocked;
+  }
+
+  function updateQuotaButtons(s) {
+    const uploads = (s.accounts || []).flatMap((a) => [...(a.uploads || []), ...(a.resumables || [])]);
+    const resumable = uploads.some((u) => u.resumable || u.phase === 'error');
+    show('btn-retry-upload', resumable);
+    setText('btn-retry-upload', resumable ? '继续上传' : '重试上传');
+    const target = (s.accounts || []).find((a) => (a.uploads || []).some((u) => u.quota_exceeded)) ||
+      (s.accounts || []).find((a) => (a.resumables || []).some((u) => u.quota_exceeded)) ||
+      (s.accounts || []).find((a) => (a.uploads || []).some((u) => u.phase === 'error')) ||
+      (s.accounts || []).find((a) => (a.resumables || []).length) ||
+      (s.accounts || [])[0];
+    $('btn-fix-quota').disabled = !target || s.state === 'auth' || s.state === 'save_prompt';
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.tab').forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.tab-panel').forEach((p) => {
+      p.classList.toggle('hidden', p.dataset.panel !== tab);
+    });
+    try { sessionStorage.setItem('gdrive-panel-tab', tab); } catch (_) {}
+  }
+
+  function switchSubTab(group, tab) {
+    if (group === 'settings' && current.state === 'locked' && ['vault', 'global'].includes(tab)) {
+      tab = 'env';
+    }
+    if (group === 'cloud') {
+      activeCloudTab = tab;
+      document.querySelectorAll('[data-cloud-tab]').forEach((b) => {
+        const on = b.dataset.cloudTab === tab;
+        b.classList.toggle('active', on);
+      });
+      document.querySelectorAll('[data-cloud-panel]').forEach((p) => {
+        p.classList.toggle('hidden', p.dataset.cloudPanel !== tab);
+      });
+      try { sessionStorage.setItem('gdrive-panel-cloud-tab', tab); } catch (_) {}
+      return;
+    }
+    activeSettingsTab = tab;
+    document.querySelectorAll('[data-settings-tab]').forEach((b) => {
+      const on = b.dataset.settingsTab === tab;
+      b.classList.toggle('active', on);
+    });
+    document.querySelectorAll('[data-settings-panel]').forEach((p) => {
+      p.classList.toggle('hidden', p.dataset.settingsPanel !== tab);
+    });
+    try { sessionStorage.setItem('gdrive-panel-settings-tab', tab); } catch (_) {}
+  }
+
+  function openModal(section, title, actions) {
+    modalSection = section;
+    document.querySelectorAll('.modal-section').forEach((el) => {
+      el.classList.toggle('hidden', el.id !== section);
+    });
+    document.querySelectorAll('.modal-actions').forEach((el) => {
+      el.classList.toggle('hidden', el.id !== actions);
+    });
+    setText('modal-title', title);
+    show('modal-backdrop', true);
+    const first = document.querySelector('#' + section + ' input:not([type="hidden"]), #' + section + ' select');
+    if (first) setTimeout(() => first.focus(), 0);
+  }
+
+  function closeModal() {
+    show('modal-backdrop', false);
+    if (modalSection === 'modal-account-edit') editTarget = '';
+    if (modalSection === 'modal-drive-rename') driveRenameTarget = '';
+    modalSection = '';
+    if (confirmResolve) {
+      const resolve = confirmResolve;
+      confirmResolve = null;
+      resolve(false);
+    }
+    if (promptResolve) {
+      const resolve = promptResolve;
+      promptResolve = null;
+      resolve(null);
+    }
+  }
+
+  function askConfirm(title, message, okLabel = '确定', danger = true) {
+    return new Promise((resolve) => {
+      confirmResolve = resolve;
+      setText('confirm-message', message);
+      const ok = $('btn-confirm-ok');
+      ok.textContent = okLabel;
+      ok.className = 'btn ' + (danger ? 'danger' : 'primary');
+      openModal('modal-confirm', title, 'modal-actions-confirm');
+    });
+  }
+
+  function settleConfirm(value) {
+    const resolve = confirmResolve;
+    confirmResolve = null;
+    closeModal();
+    if (resolve) resolve(value);
+  }
+
+  function askPrompt(title, message, label, value = '') {
+    return new Promise((resolve) => {
+      promptResolve = resolve;
+      setText('prompt-message', message || '');
+      setText('prompt-label', label || '名称');
+      $('prompt-input').value = value;
+      openModal('modal-prompt', title, 'modal-actions-prompt');
+      setTimeout(() => {
+        $('prompt-input').focus();
+        $('prompt-input').select();
+      }, 0);
+    });
+  }
+
+  function settlePrompt(value) {
+    const resolve = promptResolve;
+    promptResolve = null;
+    closeModal();
+    if (resolve) resolve(value);
+  }
+
+  function openEdit(id) {
+    if (['auth', 'save_prompt', 'mounting', 'stopping'].includes(current.state)) {
+      toast('请先完成或取消当前操作');
+      return;
+    }
+    const acc = (current.accounts || []).find((a) => a.id === id);
+    if (!acc) { toast('账号不存在'); return; }
+    if ((acc.mount_state || 'idle') !== 'idle') {
+      toast('请先断开该账号再编辑');
+      return;
+    }
+    editTarget = id;
+    setText('edit-label', acc.label || id);
+    $('edit-name').value = acc.label || '';
+    $('edit-client-id').value = '';
+    $('edit-client-secret').value = '';
+    $('btn-edit-global').disabled = !current.global_client_id;
+    let info = '当前 Client ID：' + (acc.uses_builtin ? 'rclone 内置共享 Client ID' : (acc.client_id || '—'));
+    info += ' · Client Secret：' + (acc.has_secret
+      ? (acc.persistent ? '已加密保存在账号库' : '仅保存在本次内存')
+      : '未保存');
+    setText('edit-current', info);
+    openModal('modal-account-edit', '编辑账号', 'modal-actions-account-edit');
+  }
+
+  function closeEdit() {
+    editTarget = '';
+    if (modalSection === 'modal-account-edit') closeModal();
+  }
+
+  function openAddAccount() {
+    if (['auth', 'save_prompt', 'mounting', 'stopping', 'locked'].includes(current.state)) {
+      toast('请先完成或取消当前操作');
+      return;
+    }
+    $('new-label').value = '';
+    $('new-client-id').value = '';
+    $('new-client-secret').value = '';
+    openModal('modal-account-add', '添加 Google 账号', 'modal-actions-account-add');
+  }
+
+  function openUpload() {
+    if (!(current.accounts || []).length) { toast('请先添加账号'); return; }
+    $('upload-local').value = '';
+    setText('upload-local-info', '');
+    $('upload-remote-dir').value = '上传';
+    $('upload-overwrite').checked = false;
+    updateUploadSelect(current);
+    openModal('modal-upload', '新增上传', 'modal-actions-upload');
+  }
+
+  function openGlobalClient() {
+    if (current.state === 'locked') { toast('请先解锁账号库'); return; }
+    renderSettings(current);
+    $('global-client-secret').value = '';
+    $('global-password').value = '';
+    $('global-confirm').value = '';
+    openModal('modal-global-client', '全局 Client ID / Secret', 'modal-actions-global');
+  }
+
+  async function ensureRenamed() {
+    const name = $('edit-name').value.trim();
+    if (!name) { toast('账号名称不能为空'); return false; }
+    const acc = (current.accounts || []).find((a) => a.id === editTarget);
+    if (!acc) { toast('账号不存在'); return false; }
+    if (acc.label === name) return true;
+    try {
+      await postJSON('/api/accounts/rename', { account_id: editTarget, label: name });
+      return true;
+    } catch (e) {
+      toast(e.message);
+      return false;
+    }
+  }
+
+  async function renameOnly() {
+    if (!editTarget) { toast('请选择账号'); return; }
+    const name = $('edit-name').value.trim();
+    if (!name) { toast('账号名称不能为空'); return; }
+    const btn = $('btn-edit-rename');
+    btn.disabled = true;
+    try {
+      await postJSON('/api/accounts/rename', { account_id: editTarget, label: name });
+      setText('edit-label', name);
+      toast('账号名称已保存');
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+    refresh();
+  }
+
+  async function confirmReauth() {
+    if (!editTarget) { toast('请选择账号'); return; }
+    const cid = $('edit-client-id').value.trim();
+    const secret = $('edit-client-secret').value.trim();
+    if ((cid && !secret) || (!cid && secret)) {
+      toast('Client ID 和 Client Secret 需要同时填写，或同时留空保持当前设置');
+      return;
+    }
+    if (!(await ensureRenamed())) return;
+    const btn = $('btn-edit-reauth');
+    btn.disabled = true;
+    try {
+      await postJSON('/api/accounts/reauth', { account_id: editTarget, client_id: cid, client_secret: secret });
+      closeEdit();
+      $('edit-client-secret').value = '';
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+    refresh();
+  }
+
+  async function useGlobalClient() {
+    if (!editTarget) { toast('请选择账号'); return; }
+    if (!current.global_client_id) { toast('尚未设置全局 Client'); return; }
+    if (!(await ensureRenamed())) return;
+    const btn = $('btn-edit-global');
+    btn.disabled = true;
+    try {
+      await postJSON('/api/accounts/reauth', { account_id: editTarget, use_global: true });
+      closeEdit();
+      $('edit-client-secret').value = '';
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+    refresh();
+  }
+
+  async function unlockVault() {
+    const pwd = $('vault-password').value;
+    if (!pwd) { toast('请输入账号库密码'); return; }
+    try {
+      await postJSON('/api/vault/unlock', { password: pwd });
+      $('vault-password').value = '';
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function resetVault() {
+    if (!(await askConfirm('删除加密账号库', '确定删除加密账号库吗？所有已保存账号都需要重新授权。', '删除账号库', true))) return;
+    try {
+      await postJSON('/api/vault/reset', { confirm: true });
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function addAccount() {
+    const label = $('new-label').value.trim();
+    if (!label) { toast('请填写账号名称'); return; }
+    const cid = $('new-client-id').value.trim();
+    const secret = $('new-client-secret').value.trim();
+    if ((cid && !secret) || (!cid && secret)) {
+      toast('Client ID 和 Client Secret 需要同时填写或同时留空');
+      return;
+    }
+    const btn = $('btn-add-account');
+    btn.disabled = true;
+    try {
+      await postJSON('/api/accounts/add', { label, client_id: cid, client_secret: secret });
+      $('new-label').value = '';
+      $('new-client-id').value = '';
+      $('new-client-secret').value = '';
+      closeModal();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+    refresh();
+  }
+
+  async function mountAccount(id) {
+    try {
+      await postJSON('/api/accounts/mount', { account_id: id });
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function unmountAccount(id) {
+    try {
+      await postJSON('/api/accounts/unmount', { account_id: id });
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function openAccount(id) {
+    try {
+      await postJSON('/api/open', { account_id: id });
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function deleteAccount(id) {
+    if (!(await askConfirm('删除账号', '确定删除这个账号吗？如果它已保存，也会从加密账号库中删除。已挂载的账号会先断开。', '删除账号', true))) return;
+    try {
+      await postJSON('/api/accounts/delete', { account_id: id });
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function mountAll() {
+    try {
+      await postJSON('/api/accounts/mount-all', {});
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function disconnectAll() {
+    if (!(await askConfirm('断开所有挂载', '断开所有挂载？上传和下载任务会继续运行。', '全部断开', false))) return;
+    try {
+      await postJSON('/api/disconnect', {});
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function saveAccount(save) {
+    const payload = { save: !!save, password: '', confirm: '' };
+    if (save && !(current.vault_exists && current.vault_unlocked)) {
+      payload.password = $('save-password').value;
+      payload.confirm = $('save-confirm').value;
+      if (!payload.password) { toast('请设置账号库密码'); return; }
+    }
+    try {
+      await postJSON('/api/accounts/save', payload);
+      $('save-password').value = '';
+      $('save-confirm').value = '';
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function discardPending() {
+    try {
+      await postJSON('/api/accounts/discard', {});
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function cancelAuth() {
+    try {
+      await postJSON('/api/auth/cancel', {});
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function saveGlobalClient() {
+    globalSecretRevealed = false;
+    const clientID = $('global-client-id').value.trim();
+    const secret = $('global-client-secret').value.trim();
+    const payload = { client_id: clientID, client_secret: secret, password: '', confirm: '' };
+    if (!current.vault_exists) {
+      payload.password = $('global-password').value;
+      payload.confirm = $('global-confirm').value;
+      if (!payload.password) { toast('请设置账号库密码'); return; }
+    }
+    const btn = $('btn-save-global');
+    btn.disabled = true;
+    try {
+      const saved = await postJSON('/api/global-client', payload);
+      if (saved && saved.global_client_id) $('global-client-id').value = saved.global_client_id;
+      lastGlobalKey = null;
+      $('global-client-secret').value = '';
+      $('global-password').value = '';
+      $('global-confirm').value = '';
+      closeModal();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+    refresh();
+  }
+
+  async function clearGlobalClient() {
+    globalSecretRevealed = false;
+    if (!(await askConfirm('清除全局 Client', '确定清除全局 Client ID/Secret 吗？新账号将回到使用 rclone 内置 Client ID。', '清除', true))) return;
+    const btn = $('btn-clear-global');
+    btn.disabled = true;
+    try {
+      await postJSON('/api/global-client', { clear: true });
+      lastGlobalKey = null;
+      closeModal();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+    refresh();
+  }
+
+  async function fixQuota() {
+    const target = (current.accounts || []).find((a) => (a.uploads || []).some((u) => u.quota_exceeded)) ||
+      (current.accounts || []).find((a) => (a.resumables || []).some((u) => u.quota_exceeded)) ||
+      (current.accounts || []).find((a) => (a.uploads || []).some((u) => u.phase === 'error')) ||
+      (current.accounts || []).find((a) => (a.resumables || []).length) ||
+      (current.accounts || [])[0];
+    if (!target) { toast('请先添加账号，并在添加时填写自己的 Client ID'); return; }
+    if (current.state === 'auth' || current.state === 'save_prompt') {
+      toast('请先完成或取消当前授权');
+      return;
+    }
+    if ((target.uploads || []).some((u) => u.active)) {
+      toast('该账号的上传正在运行或已暂停，请先取消上传再修改 Client ID');
+      return;
+    }
+    if (target.mount_state === 'mounted' || target.mount_state === 'mounting' || target.mount_state === 'error') {
+      try {
+        await postJSON('/api/accounts/unmount', { account_id: target.id });
+      } catch (e) {
+        toast(e.message);
+        return;
+      }
+      await refresh();
+    }
+    openEdit(target.id);
+  }
+
+  async function browseFile() {
+    try {
+      const r = await postJSON('/api/pick-file', {});
+      if (r && r.path) {
+        $('upload-local').value = r.path;
+        setText('upload-local-info', '文件大小：' + humanSize(r.size));
+      }
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+
+  async function startUpload() {
+    const accountID = $('upload-account').value;
+    const localPath = $('upload-local').value.trim();
+    if (!accountID) { toast('请先选择账号'); return; }
+    if (!localPath) { toast('请选择或填写本地文件路径'); return; }
+    const btn = $('btn-start-upload');
+    btn.disabled = true;
+    try {
+      await postJSON('/api/upload/start', {
+        account_id: accountID,
+        local_path: localPath,
+        remote_dir: $('upload-remote-dir').value.trim(),
+        overwrite: $('upload-overwrite').checked
+      });
+      toast('已开始上传');
+      closeModal();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+    refresh();
+  }
+
+  async function pauseUpload(id) {
+    try {
+      await postJSON('/api/upload/pause', { job_id: id });
+      toast('已暂停，断点已保存');
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function resumeUpload(id) {
+    try {
+      await postJSON('/api/upload/resume', { job_id: id });
+      toast('已请求继续上传');
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function cancelUpload(id) {
+    if (!(await askConfirm('取消上传', '取消上传并删除断点？已上传到云端的临时文件会被清理。', '取消上传', true))) return;
+    try {
+      await postJSON('/api/upload/cancel', { job_id: id });
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  }
+
+  async function retryUpload() {
+    const uploads = (current.accounts || []).flatMap((a) => [...(a.uploads || []), ...(a.resumables || [])]);
+    const target = uploads.find((u) => u.quota_exceeded) ||
+      uploads.find((u) => u.phase === 'error') ||
+      uploads.find((u) => u.resumable);
+    if (target && target.job_id) {
+      await resumeUpload(target.job_id);
+      return;
+    }
+    await startUpload();
+  }
+
+  async function copyText(text) {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('已复制');
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+      toast('已复制');
+    }
+  }
+
+  async function shutdownPanel() {
+    if (!(await askConfirm('退出面板', '退出面板？挂载会断开，上传和下载会中断但会保存断点，下次启动可继续；加密账号库会保留。', '退出面板', true))) return;
+    stopped = true;
+    clearTimeout(pollTimer);
+    try { await postJSON('/api/shutdown', {}); } catch (_) {}
+    setText('state-title', '已退出');
+    setText('state-msg', '临时挂载和上传已停止，加密账号库保留。');
+    $('dot').className = 'dot idle';
+    show('locked-panel', false);
+    show('tabs', false);
+    show('tab-content', false);
+    show('auth-panel', false);
+    show('save-panel', false);
+    show('quota-panel', false);
+  }
+
+  async function refresh() {
+    if (stopped) return;
+    try {
+      render(await api('/api/status'));
+    } catch (e) {
+      stopped = true;
+      setText('state-title', '面板已关闭');
+      setText('state-msg', '连接已断开，临时数据已清理。');
+      $('dot').className = 'dot idle';
+      show('locked-panel', false);
+      show('tabs', false);
+      show('tab-content', false);
+      show('auth-panel', false);
+      show('save-panel', false);
+      show('quota-panel', false);
+    }
+  }
+
+  async function loop() {
+    if (stopped) return;
+    await refresh();
+    if (stopped) return;
+    const st = current.state;
+    const downloadBusy = (current.downloads || []).some((d) => d.active);
+    const busy = st === 'auth' || st === 'save_prompt' || st === 'mounting' || st === 'stopping' || downloadBusy ||
+      (current.accounts || []).some((a) => a.mount_state === 'mounting' || [...(a.uploads || []), ...(a.resumables || [])].some((u) => u.active));
+    const uploadBusy = (current.accounts || []).some((a) => [...(a.uploads || []), ...(a.resumables || [])].some((u) => u.active));
+    pollTimer = setTimeout(loop, (uploadBusy || downloadBusy) ? 500 : busy ? 1000 : 2200);
+  }
+
+  function handleAction(action, id) {
+    switch (action) {
+      case 'mount': mountAccount(id); break;
+      case 'unmount': unmountAccount(id); break;
+      case 'open': openAccount(id); break;
+      case 'edit': openEdit(id); break;
+      case 'delete': deleteAccount(id); break;
+      case 'pause-upload': pauseUpload(id); break;
+      case 'resume-upload': resumeUpload(id); break;
+      case 'cancel-upload': cancelUpload(id); break;
+      case 'drive-open': driveOpen(id); break;
+      case 'drive-nav': driveNav(id); break;
+      case 'drive-download': downloadFile(id); break;
+      case 'drive-rename': driveRename(id); break;
+      case 'drive-delete': driveDelete(id); break;
+      case 'copy-md5': copyText(id); break;
+      case 'download-pause': pauseDownload(id); break;
+      case 'download-resume': resumeDownload(id); break;
+      case 'download-cancel': cancelDownload(id); break;
+      case 'download-remove': removeDownload(id); break;
+      case 'credentials': showCredentials(id); break;
+      case 'mount-all': mountAll(); break;
+      case 'disconnect-all': disconnectAll(); break;
+      default: break;
+    }
+  }
+
+  function init() {
+    document.title = translate('Google 云盘面板');
+    applyI18n(document.body);
+    const langSelect = $('lang-select');
+    if (langSelect) {
+      langSelect.value = lang;
+      langSelect.addEventListener('change', () => {
+        localStorage.setItem(LANG_KEY, langSelect.value);
+        location.reload();
+      });
+    }
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    switchTab(activeTab);
+
+    const navActions = new Set(['drive-nav', 'drive-open']);
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn || btn.disabled) return;
+      const key = btn.dataset.action + ':' + (btn.dataset.id || '');
+      if (pendingActions.has(key)) return;
+      if (btn.dataset.id !== undefined && !navActions.has(btn.dataset.action)) {
+        pendingActions.add(key);
+        setTimeout(() => pendingActions.delete(key), 1500);
+      }
+      handleAction(btn.dataset.action, btn.dataset.id);
+    });
+
+    document.addEventListener('mouseover', (e) => {
+      const img = e.target.closest('.drive-thumb');
+      if (img) showThumbPreview(img);
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.closest('.drive-thumb')) hideThumbPreview();
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (thumbPreview && !e.target.closest('.drive-thumb')) hideThumbPreview();
+    });
+
+    $('btn-unlock').addEventListener('click', unlockVault);
+    $('vault-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') unlockVault(); });
+    $('btn-reset-vault').addEventListener('click', resetVault);
+    $('btn-settings-reset').addEventListener('click', resetVault);
+    $('btn-copy-auth').addEventListener('click', () => copyText(current.auth_url));
+    $('btn-cancel-auth').addEventListener('click', cancelAuth);
+    $('btn-open-add').addEventListener('click', openAddAccount);
+    $('btn-add-account').addEventListener('click', addAccount);
+    $('btn-open-upload').addEventListener('click', openUpload);
+    $('btn-open-global').addEventListener('click', openGlobalClient);
+    $('btn-edit-rename').addEventListener('click', renameOnly);
+    $('btn-edit-reauth').addEventListener('click', confirmReauth);
+    $('btn-edit-global').addEventListener('click', useGlobalClient);
+    $('btn-save-global').addEventListener('click', saveGlobalClient);
+    $('btn-clear-global').addEventListener('click', clearGlobalClient);
+    $('btn-fix-quota').addEventListener('click', fixQuota);
+    $('btn-retry-upload').addEventListener('click', retryUpload);
+    $('btn-save-account').addEventListener('click', () => saveAccount(true));
+    $('btn-skip-save').addEventListener('click', () => saveAccount(false));
+    $('btn-discard-pending').addEventListener('click', discardPending);
+    $('btn-browse').addEventListener('click', browseFile);
+    $('btn-start-upload').addEventListener('click', startUpload);
+    $('btn-shutdown').addEventListener('click', shutdownPanel);
+    $('drive-account').addEventListener('change', () => {
+      driveAccount = $('drive-account').value;
+      drivePath = [];
+      driveFolderID = '';
+      driveFiles = [];
+      driveLoadedAccount = '';
+      loadDrive('');
+    });
+    $('btn-drive-refresh').addEventListener('click', () => loadDrive(driveFolderID));
+    $('btn-drive-more').addEventListener('click', loadMoreDrive);
+    $('btn-drive-mkdir').addEventListener('click', driveMkdir);
+    $('btn-open-download-dir').addEventListener('click', openDownloadDir);
+    $('btn-drive-mkdir-confirm').addEventListener('click', confirmDriveMkdir);
+    $('btn-drive-rename-confirm').addEventListener('click', confirmDriveRename);
+    $('btn-credentials-close').addEventListener('click', closeModal);
+    $('btn-reveal-global').addEventListener('click', revealGlobalCredentials);
+    $('btn-save-system').addEventListener('click', saveSystemConfig);
+    $('btn-scan-rclone').addEventListener('click', scanRclone);
+    $('btn-download-rclone').addEventListener('click', downloadRclone);
+    $('modal-close').addEventListener('click', closeModal);
+    $('btn-confirm-ok').addEventListener('click', () => settleConfirm(true));
+    $('btn-confirm-cancel').addEventListener('click', () => settleConfirm(false));
+    $('btn-prompt-ok').addEventListener('click', () => settlePrompt($('prompt-input').value));
+    $('btn-prompt-cancel').addEventListener('click', () => settlePrompt(null));
+    $('prompt-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        settlePrompt($('prompt-input').value);
+      }
+    });
+    $('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target === $('modal-backdrop')) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalSection) closeModal();
+    });
+    document.querySelectorAll('[data-cloud-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchSubTab('cloud', btn.dataset.cloudTab));
+    });
+    document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchSubTab('settings', btn.dataset.settingsTab));
+    });
+    try {
+      const savedCloud = sessionStorage.getItem('gdrive-panel-cloud-tab');
+      if (savedCloud && ['browse', 'downloads', 'sync'].includes(savedCloud)) activeCloudTab = savedCloud;
+      const savedSettings = sessionStorage.getItem('gdrive-panel-settings-tab');
+      if (savedSettings && ['vault', 'global', 'env', 'guide', 'security'].includes(savedSettings)) activeSettingsTab = savedSettings;
+    } catch (_) {}
+    switchSubTab('cloud', activeCloudTab);
+    switchSubTab('settings', activeSettingsTab);
+
+    loop();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

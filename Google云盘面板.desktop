@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Google 云盘临时挂载
+Comment=打开面板连接 Google 云盘；关闭浏览器不会退出面板
+Exec=sh -c 'cd "$(dirname "$1")" && exec ./启动面板.sh' sh %k
+Icon=folder-remote
+Terminal=true
+Categories=Network;FileTransfer;
+StartupNotify=true
