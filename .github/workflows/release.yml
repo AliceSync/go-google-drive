@@ -1,0 +1,135 @@
+name: Manual release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v1.0.0"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark this release as a prerelease"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: manual-release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test and vet
+        run: |
+          go test -count=1 ./...
+          go vet ./...
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # Linux
+          - { goos: linux, goarch: amd64, goarm: "" }
+          - { goos: linux, goarch: arm64, goarm: "" }
+          - { goos: linux, goarch: "386", goarm: "" }
+          - { goos: linux, goarch: arm, goarm: "7" }
+          - { goos: linux, goarch: ppc64le, goarm: "" }
+          - { goos: linux, goarch: s390x, goarm: "" }
+          - { goos: linux, goarch: riscv64, goarm: "" }
+          # macOS
+          - { goos: darwin, goarch: amd64, goarm: "" }
+          - { goos: darwin, goarch: arm64, goarm: "" }
+          # FreeBSD
+          - { goos: freebsd, goarch: amd64, goarm: "" }
+          - { goos: freebsd, goarch: arm64, goarm: "" }
+          - { goos: freebsd, goarch: "386", goarm: "" }
+          - { goos: freebsd, goarch: arm, goarm: "7" }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build and package
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          SAFE_TAG="${TAG//\//-}"
+          ARCH="${GOARCH}"
+          if [ "${GOARCH}" = "arm" ]; then
+            ARCH="${GOARCH}v${GOARM}"
+          fi
+          NAME="gdrive-panel_${SAFE_TAG}_${GOOS}_${ARCH}"
+
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o gdrive-panel .
+
+          mkdir -p "dist/${NAME}"
+          cp gdrive-panel "dist/${NAME}/gdrive-panel"
+          cp README.md README.en.md go-drive.example.json "dist/${NAME}/"
+          if [ -f "启动面板.sh" ]; then
+            cp "启动面板.sh" "dist/${NAME}/"
+          fi
+          if [ -f "Google云盘面板.desktop" ]; then
+            cp "Google云盘面板.desktop" "dist/${NAME}/"
+          fi
+          tar -czf "dist/${NAME}.tar.gz" -C "dist/${NAME}" .
+          rm -rf "dist/${NAME}"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdrive-panel-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.goarm }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum *.tar.gz > SHA256SUMS
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: ${{ inputs.tag }}
+          prerelease: ${{ inputs.prerelease }}
+          generate_release_notes: true
+          files: |
+            dist/*.tar.gz
+            dist/SHA256SUMS
